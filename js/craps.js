@@ -242,6 +242,38 @@
     }
     return Object.keys(groups).map(function (k) { return groups[k]; }).sort(function (x, y) { return x.t - y.t || (x.hard ? 1 : -1); });
   }
+  // ---------- bet sizes ----------
+  // Tables can't pay cents, so a payout that doesn't come out even is rounded down. These are the amounts that pay in full.
+  function sizeEdge(n, ratio, amt, lay) {
+    var w = lay ? 6 / (WAYS[n] + 6) : WAYS[n] / (WAYS[n] + 6);
+    return -(w * floorPay(amt, ratio) - (1 - w) * amt) / amt;
+  }
+  var SIZES = [
+    ['Place 6 or 8', 6, 7 / 6, '7 to 6', 6, false, 5],
+    ['Place 5 or 9', 5, 7 / 5, '7 to 5', 5, false, 6],
+    ['Place 4 or 10', 4, 9 / 5, '9 to 5', 5, false, 6],
+    ['Odds on 6 or 8', 6, 6 / 5, '6 to 5', 5, false, 6],
+    ['Odds on 5 or 9', 5, 3 / 2, '3 to 2', 2, false, 5],
+    ['Odds on 4 or 10', 4, 2, '2 to 1', 1, false, 0],
+    ['Lay odds on 6 or 8', 6, 5 / 6, '5 to 6', 6, true, 5],
+    ['Lay odds on 5 or 9', 5, 2 / 3, '2 to 3', 3, true, 5],
+    ['Lay odds on 4 or 10', 4, 1 / 2, '1 to 2', 2, true, 5],
+  ];
+  function sizesHtml() {
+    var pct = function (x) { return x < 1e-9 ? '0%' : (x * 100).toFixed(2) + '%'; };
+    var rows = SIZES.map(function (r) {
+      var good = r[4] === 1 ? 'Any amount' : 'Multiples of $' + r[4], unit = r[4] === 1 ? 10 : r[4] * Math.max(1, Math.round(5 / r[4]));
+      var ex = r[6] ? money(r[6]) + ' pays ' + money(floorPay(r[6], r[2])) + ', edge ' + pct(sizeEdge(r[1], r[2], r[6], r[5])) : 'Always pays in full';
+      return '<tr><td>' + r[0] + '</td><td>' + r[3] + '</td><td><b>' + good + '</b><br><small>' + money(unit) + ' pays ' + money(floorPay(unit, r[2])) + ', edge ' + pct(sizeEdge(r[1], r[2], unit, r[5])) + '</small></td><td><small>' + ex + '</small></td></tr>';
+    }).join('');
+    return '<h2>Bet sizes that pay in full</h2><p>A craps table can\'t pay cents, so when a payout doesn\'t come out even, it gets rounded down. That quietly raises the house edge. Bet these amounts and you get paid every cent.</p>' +
+      '<table class="stat-table"><thead><tr><th>Bet</th><th>Pays</th><th>Bet in</th><th>Wrong amount</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<h3>Easy way to remember</h3><ul><li><b>6 and 8 come in sixes</b> when you place them, and in fives when you take odds.</li><li><b>Everything else you place comes in fives.</b></li><li><b>Odds on 5 and 9 need even amounts</b>, since 3 to 2 on an odd amount leaves half a dollar.</li><li><b>Laying odds</b> (behind don\'t pass) works the other way: sixes on 6 and 8, threes on 5 and 9, twos on 4 and 10.</li></ul>' +
+      '<p class="legend">Odds bets have no house edge when they\'re paid in full, which is why rounding matters most there. The pass line and come bets pay even money, so any amount works.</p>';
+  }
+  $('crSizes').onclick = function () { C.openModal(sizesHtml()); };
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-crsizes]')) C.openModal(sizesHtml()); });
+
   function tips() {
     var b = S.bets, out = [], on = S.point !== null;
     if (!total()) {
@@ -251,9 +283,10 @@
     }
     if (on && b.pass && b.passOdds < b.pass * MAX_ODDS[S.point]) out.push('<b>Add odds behind your pass line</b> (up to ' + money(b.pass * MAX_ODDS[S.point] - b.passOdds) + ' more). Odds have zero house edge, so they pull your overall edge down.');
     if (on && b.dp && b.dpOdds < b.dp * 6) out.push('<b>You can lay odds behind don\'t pass</b> (up to ' + money(b.dp * 6 - b.dpOdds) + ' more). Like pass odds, they carry no house edge.');
-    [6, 8].forEach(function (n) { var a = b.place[n]; if (a && a % 6) out.push('<b>Bet the ' + n + ' in multiples of $6.</b> Your ' + money(a) + ' gets paid ' + money(floorPay(a, 7 / 6)) + ' because the table can\'t pay cents. That raises the edge to ' + C.pct(edgeIfPlaced('place.' + n, a), 2) + ' (it\'s 1.52% in $6 units).'); });
-    [4, 5, 9, 10].forEach(function (n) { var a = b.place[n]; if (a && a % 5) out.push('<b>Bet the ' + n + ' in multiples of $5</b> to get the full payout.'); });
-    if (b.passOdds && on && ODDS_PAY[S.point] !== 2 && floorPay(b.passOdds, ODDS_PAY[S.point]) !== b.passOdds * ODDS_PAY[S.point]) out.push('<b>Round your odds bet</b> so it pays in whole dollars (even amounts on 5/9, multiples of $5 on 6/8). Otherwise the table shorts you a few cents.');
+    [6, 8].forEach(function (n) { var a = b.place[n]; if (a && a % 6) out.push('<b>Bet the ' + n + ' in multiples of $6.</b> Your ' + money(a) + ' gets paid ' + money(floorPay(a, 7 / 6)) + ' because the table can\'t pay cents. That raises the edge to ' + C.pct(edgeIfPlaced('place.' + n, a), 2) + ' (it\'s 1.52% in $6 units). <button class="link" data-crsizes>See bet sizes</button>'); });
+    [4, 5, 9, 10].forEach(function (n) { var a = b.place[n]; if (a && a % 5) out.push('<b>Bet the ' + n + ' in multiples of $5</b> to get the full payout. <button class="link" data-crsizes>See bet sizes</button>'); });
+    if (b.passOdds && on && ODDS_PAY[S.point] !== 2 && floorPay(b.passOdds, ODDS_PAY[S.point]) !== b.passOdds * ODDS_PAY[S.point]) out.push('<b>Round your odds bet</b> so it pays in whole dollars (even amounts on 5/9, multiples of $5 on 6/8). Otherwise the table shorts you a few cents. <button class="link" data-crsizes>See bet sizes</button>');
+    if (b.dpOdds && on && floorPay(b.dpOdds, 1 / ODDS_PAY[S.point]) !== b.dpOdds / ODDS_PAY[S.point]) out.push('<b>Round your lay bet</b> so it pays in whole dollars (multiples of $' + { 4: 2, 10: 2, 5: 3, 9: 3, 6: 6, 8: 6 }[S.point] + ' against the ' + S.point + '). <button class="link" data-crsizes>See bet sizes</button>');
     if (b.pass && b.dp) out.push('<b>Pass and don\'t pass cancel each other.</b> The only roll that matters is a come-out 12, where pass loses and don\'t pass only pushes. It\'s pure cost.');
     if (!on && b.pass && b.anycraps) out.push('<b>Hedging with Any Craps</b> protects your pass line from a come-out 2, 3 or 12, but you\'re paying an 11.1% edge to insure a 1.41% bet. Over time the insurance costs more than it saves.');
     if (b.field && b.place[5] && b.place[6] && b.place[8]) out.push('<b>This is the Iron Cross</b>: field plus place 5, 6 and 8 wins on every roll except 7. It feels safe, but 7 is the most common roll (17%) and wipes out all four bets at once.');

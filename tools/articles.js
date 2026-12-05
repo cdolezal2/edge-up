@@ -275,10 +275,48 @@ ${ctx.IDX.map(x => `<tr><td>${x.name}</td><td>${x.idx > 0 ? '+' : x.idx < 0 ? 'â
 <tr class="avoid"><td>Hard 6 or 8</td><td>9.09%</td></tr><tr class="avoid"><td>Hard 4 or 10</td><td>11.11%</td></tr>
 <tr class="avoid"><td>Any craps</td><td>11.11%</td></tr><tr class="avoid"><td>Any 7</td><td>16.67%</td></tr>
 <tr class="avoid"><td>Fire Bet</td><td>${sp(sb('Fire Bet').edge)}</td></tr></tbody></table>
-<p>See <a href="craps/index.html">every craps bet ranked</a>.</p>`,
+<p>See <a href="craps/index.html">every craps bet ranked</a>, and the <a href="craps-bet-sizes.html">right bet sizes for place and odds bets</a>.</p>`,
       faq: [
         ['What is the best bet in craps?', 'The odds bet behind the pass line. It has no house edge. You must make a pass or come bet first.'],
         ['Is the field bet good?', 'No. It wins on seven numbers but loses on the four most common ones (5, 6, 7, 8). It costs 2.78% at best and 5.56% if 12 pays only double.'],
+      ],
+    },
+    {
+      slug: 'craps-bet-sizes',
+      title: 'Craps Bet Sizes: The Right Amounts for Place and Odds Bets',
+      desc: 'Place the 6 and 8 in multiples of $6, the 5, 9, 4 and 10 in $5s, and take odds in amounts that pay in full. A chart of every bet and what the wrong amount costs.',
+      h1: 'Craps bet sizes: the amounts that pay in full',
+      kicker: 'Craps',
+      app: '#craps',
+      cta: ['Practice the amounts', 'The craps table has a Bet sizes chart, and the coach flags any bet that will be shorted.', 'Play craps'],
+      body: (() => {
+        const W = { 4: 3, 5: 4, 6: 5, 8: 5, 9: 4, 10: 3 }, f = (a, r) => Math.floor(a * r + 1e-9);
+        const e = (n, r, a, lay) => { const w = lay ? 6 / (W[n] + 6) : W[n] / (W[n] + 6); const x = -(w * f(a, r) - (1 - w) * a) / a; return x < 1e-9 ? '0%' : (x * 100).toFixed(2) + '%'; };
+        const R = [
+          ['Place 6 or 8', 6, 7 / 6, '7 to 6', '$6', 6, 5], ['Place 5 or 9', 5, 7 / 5, '7 to 5', '$5', 5, 6], ['Place 4 or 10', 4, 9 / 5, '9 to 5', '$5', 5, 6],
+          ['Odds on 6 or 8', 6, 6 / 5, '6 to 5', '$5', 5, 6], ['Odds on 5 or 9', 5, 3 / 2, '3 to 2', '$2 (even amounts)', 6, 5], ['Odds on 4 or 10', 4, 2, '2 to 1', 'Any amount', 5, 0],
+          ['Lay odds on 6 or 8', 6, 5 / 6, '5 to 6', '$6', 6, 5, 1], ['Lay odds on 5 or 9', 5, 2 / 3, '2 to 3', '$3', 6, 5, 1], ['Lay odds on 4 or 10', 4, 1 / 2, '1 to 2', '$2', 6, 5, 1],
+        ];
+        return `<p class="lede">Craps tables don't pay cents. When a payout doesn't come out to a whole dollar, it's rounded down, and the house edge on that bet goes up. Betting in the right multiples fixes that.</p>
+<table class="odds"><thead><tr><th>Bet</th><th>Pays</th><th>Bet in multiples of</th><th>Right amount</th><th>Wrong amount</th></tr></thead><tbody>
+${R.map(r => `<tr><td>${r[0]}</td><td>${r[3]}</td><td><b>${r[4]}</b></td><td>$${r[5]}: ${e(r[1], r[2], r[5], r[7])}</td><td>${r[6] ? `$${r[6]}: ${e(r[1], r[2], r[6], r[7])}` : 'â€“'}</td></tr>`).join('')}
+</tbody></table>
+<p class="small">House edge for each amount, counting the rounding. Odds bets have no edge when paid in full.</p>
+<h2>The 6 and 8: bet $6, not $5</h2>
+<p>Place bets on 6 and 8 pay 7 to 6. A $6 bet wins $7 and the edge is 1.52%, one of the better bets on the table. A $5 bet should win $5.83, but the table pays $5, and the edge jumps to ${e(6, 7 / 6, 5)}. That's six times as expensive for one dollar less.</p>
+<h2>The 5, 9, 4 and 10: bet in $5s</h2>
+<p>These pay 7 to 5 (5 and 9) and 9 to 5 (4 and 10), so $5 units pay in full. Even then, placing the 4 or 10 costs 6.67%. Many casinos let you <b>buy</b> the 4 or 10 instead: it pays true odds (2 to 1) for a 5% commission. If the commission is only taken when you win, buying costs 1.67%.</p>
+<h2>Odds: match the payout</h2>
+<p>Odds behind the pass line pay true odds and have no house edge, but only if they're paid in full:</p>
+<ul><li><b>6 or 8:</b> pays 6 to 5, so bet in $5s. $10 odds pays $12.</li><li><b>5 or 9:</b> pays 3 to 2, so bet even amounts. $10 odds pays $15; $5 odds pays $7 instead of $7.50.</li><li><b>4 or 10:</b> pays 2 to 1, so any amount works.</li></ul>
+<p>A common setup at a $5 table is "3-4-5x odds": take $15 odds on 4 or 10, $20 on 5 or 9, and $25 on 6 or 8. Every one of those pays in full.</p>
+<h2>Laying odds on don't pass</h2>
+<p>Lay odds run the other way: you risk more to win less. Lay in multiples of $6 against 6 or 8, $3 against 5 or 9, and $2 against 4 or 10.</p>
+<p>See every bet ranked in <a href="craps-strategy-best-bets.html">craps strategy: the best bets</a>.</p>`;
+      })(),
+      faq: [
+        ['Why do you place the 6 and 8 for $6 in craps?', 'They pay 7 to 6, so $6 wins exactly $7. A $5 bet is rounded down to a $5 win, which raises the house edge from 1.52% to 9.09%.'],
+        ['How much should you bet on odds in craps?', 'Multiples of $5 on 6 and 8, even amounts on 5 and 9, and any amount on 4 and 10. Those pay in full, so the odds bet keeps its zero house edge.'],
       ],
     },
     {
