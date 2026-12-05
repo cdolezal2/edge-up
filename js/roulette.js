@@ -51,8 +51,18 @@
 
   // ---------- board ----------
   var COLS = 14, ROWS = 5;
-  function pos(x, y) { return 'left:' + (x / COLS * 100) + '%;top:' + (y / ROWS * 100) + '%;'; }
-  function box(x, y, w, h) { return pos(x, y) + 'width:' + (w / COLS * 100) + '%;height:' + (h / ROWS * 100) + '%;'; }
+  // On phones the board stands upright: zeros on top, 1-2-3 across the first row,
+  // outside bets down the left. Same 14x5 grid, turned a quarter and mirrored.
+  var narrow = window.matchMedia ? window.matchMedia('(max-width: 560px)') : null;
+  var vertical = !!(narrow && narrow.matches);
+  function pos(x, y) {
+    if (vertical) return 'left:' + ((ROWS - y) / ROWS * 100) + '%;top:' + (x / COLS * 100) + '%;';
+    return 'left:' + (x / COLS * 100) + '%;top:' + (y / ROWS * 100) + '%;';
+  }
+  function box(x, y, w, h) {
+    if (vertical) return 'left:' + ((ROWS - y - h) / ROWS * 100) + '%;top:' + (x / COLS * 100) + '%;width:' + (h / ROWS * 100) + '%;height:' + (w / COLS * 100) + '%;';
+    return pos(x, y) + 'width:' + (w / COLS * 100) + '%;height:' + (h / ROWS * 100) + '%;';
+  }
   var spots = {}; // key -> {x,y} for chip placement
 
   function buildBoard() {
@@ -99,6 +109,7 @@
     function cell(key, label, style, cls) {
       return '<button class="cell ' + cls + '" data-bet="' + key + '" style="' + style + '">' + label + '</button>';
     }
+    $('rlBoard').classList.toggle('vertical', vertical);
     $('rlBoard').innerHTML = html + hs + '<div class="chip-layer" id="rlChipLayer"></div>';
     $('rlBoard').querySelectorAll('[data-bet]').forEach(function (b) {
       b.onclick = function () { place(b.dataset.bet); };
@@ -156,6 +167,9 @@
     var t = total();
     if (t <= 0) { C.toast('Place a bet first: pick a chip, then tap the board.', 'bad', 2200); return; }
     spinning = true; render();
+    // On a phone the wheel sits above a tall board: bring it into view so the spin is seen.
+    var wr = document.querySelector('#view-roulette .wheel-wrap');
+    if (wr) { var wb = wr.getBoundingClientRect(); if (wb.top < 0 || wb.bottom > window.innerHeight) wr.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     var p = pockets(), idx = C.randInt(p.length), result = p[idx];
     var target = -idx * 360 / p.length;
     var current = ((rotation % 360) + 360) % 360;
@@ -301,6 +315,10 @@
   window.addEventListener('pagehide', function () { if (total()) removeAll(); });
 
   buildBoard(); buildWheel();
+  if (narrow) {
+    var flip = function () { if (narrow.matches !== vertical) { vertical = narrow.matches; buildBoard(); render(); } };
+    if (narrow.addEventListener) narrow.addEventListener('change', flip); else if (narrow.addListener) narrow.addListener(flip);
+  }
   C.register('roulette', {
     enter: function () { visible = true; render(); C.firstVisitGuide('roulette'); },
     // Leaving the table returns any chips still on the layout.

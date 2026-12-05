@@ -629,3 +629,63 @@ body.in-count { background: radial-gradient(ellipse at 50% 0%, #26332d 0%, #151c
 
 .feedback-line { text-align: center; font-size: 14px; color: var(--ink); margin: 22px 0 0; }
 .feedback-line a, .feedback-line .link { color: #ffe9a8; font-weight: 700; }
+/* Narrow screens: put the status pill under the game name so names never truncate */
+@media (max-width: 560px) {
+  .rg-top { flex-wrap: wrap; row-gap: 4px; }
+  .rg-top b { overflow: visible; white-space: normal; flex: 1 1 100%; }
+}
+/* Phones: keep the coach tooltip inside the screen (it was widening the page to 425px) */
+@media (max-width: 560px) {
+  .mode-tip { left: auto; right: 0; width: min(260px, calc(100vw - 24px)); }
+}
+/* Phones: smaller pucks that sit above the box labels instead of on them.
+   The OFF puck on Don't Come is dropped here; the status line above the table already shows it. */
+@media (max-width: 560px) {
+  .cr-num .puck { width: 22px; height: 22px; line-height: 22px; font-size: 8px; top: -13px; right: -5px; }
+  .cr-dc .puck { display: none; }
+}
+
+/* Phones: upright roulette board (built by roulette.js when the screen is narrow) */
+.rl-board.vertical { min-width: 0; max-width: 360px; aspect-ratio: 5 / 14; }
+.rl-board.vertical .cell { font-size: 17px; }
+.rl-board.vertical .cell.out { font-size: 13px; line-height: 1.15; text-align: center; }
+.rl-board.vertical .hot { width: 20px; height: 20px; margin: -10px 0 0 -10px; }
+/* Phones: opponents three across in compact seats, so your own hand and the
+   action buttons stay near the top of the screen. */
+@media (max-width: 560px) {
+  .he-seats { gap: 6px 4px; }
+  .seat.he.bot-seat { min-width: 0; flex: 0 0 calc(33.333% - 4px); padding: 4px 2px 3px; }
+  .seat.he.bot-seat .label { font-size: 11px; }
+  .seat.he.bot-seat .he-hole { min-height: 58px; }
+  .seat.he.bot-seat .meta { font-size: 12px; }
+  .seat.he.bot-seat .he-betstack { margin-top: 2px; min-height: 18px; }
+  .seat.he.bot-seat .result { font-size: 11px; min-height: 14px; margin-top: 2px; }
+  .he-board { padding: 8px 10px; border-radius: 40px; }
+  .at-word { display: none; }
+}
+
+/* Table buttons: one row. On phones it scrolls sideways instead of stacking three rows deep. */
+.subbar-btns { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+@media (max-width: 560px) {
+  .subbar { row-gap: 8px; padding: 8px 12px; }
+  .subbar .spacer { display: none; }
+  .subbar-btns { flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; gap: 8px; margin: 0 -12px; padding: 0 12px 2px;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+  .subbar-btns::-webkit-scrollbar { display: none; }
+  .subbar-btns > * { flex: none; }
+  .he-seats .seat.he.bot-seat { flex-basis: calc(20% - 4px); }
+  .seat.he.bot-seat .hand .card + .card { margin-left: -24px; }
+  .seat.he.you { order: -1; margin: 0 auto 4px; }
+}
+/* Phones: long row labels in coach tables wrap instead of widening the page. */
+@media (max-width: 560px) {
+  .moves td:first-child { white-space: normal; }
+}
+/* Safety net: nothing may make the page wider than the screen (a wider page makes
+   phones zoom out and pushes the bottom action bar out of view). */
+html, body { overflow-x: clip; }
+/* Keyboard hints mean nothing on touch screens */
+@media (hover: none) and (pointer: coarse) { .key-hint { display: none; } }
+/* Phones: tighter stats tables so the last column stays inside the card */
+@media (max-width: 560px) { .modal-body .stat-table { font-size: 12.5px; } .modal-body .stat-table th, .modal-body .stat-table td { padding-left: 4px; padding-right: 4px; } }

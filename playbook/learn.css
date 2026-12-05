@@ -64,3 +64,19 @@ footer.site { border-top: 1px solid var(--line); text-align: center; font-size: 
 main h3 { font-size: 17px; margin: 20px 0 4px; }
 footer.site a { color: var(--soft); }
 .prose table.odds th, .prose table.odds td { text-align: left; vertical-align: top; }
+/* Phones: tighter odds tables so 5-column tables fit. */
+@media (max-width: 560px) {
+  table.odds { font-size: 14px; }
+  table.odds th, table.odds td { padding: 8px 5px; }
+  table.odds thead th { font-size: 12px; }
+}
+html, body { overflow-x: clip; }
+/* Phones: the whole strategy chart (all ten dealer cards) fits without sideways scrolling. */
+@media (max-width: 560px) {
+  table.chart { width: 100%; font-size: 12px; border-spacing: 2px; table-layout: fixed; }
+  table.chart th { padding: 3px 0; }
+  table.chart th:first-child { width: 34px; text-align: left; }
+  table.chart td { min-width: 0; }
+  table.chart td a { padding: 7px 0; }
+  table.chart.he td a { font-size: 9px; padding: 6px 0; }
+}

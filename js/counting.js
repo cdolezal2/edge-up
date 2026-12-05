@@ -163,7 +163,7 @@
         '<div class="cr-actions"><button class="btn" id="ctRunStop">Stop</button></div></div>';
     }
     if (run.phase === 'ask') {
-      return '<div class="cr-panel"><div class="cr-pad"><h2>What\'s the running count?</h2>' + stepper('rc', run.answer) + '<button class="btn primary big" id="ctRunCheck">Check</button><small class="cr-n">Arrow keys work too. Enter to check.</small></div></div>';
+      return '<div class="cr-panel"><div class="cr-pad"><h2>What\'s the running count?</h2>' + stepper('rc', run.answer) + '<button class="btn primary big" id="ctRunCheck">Check</button><small class="cr-n key-hint">Arrow keys work too. Enter to check.</small></div></div>';
     }
     var truth = run.seq.reduce(function (a, c) { return a + tag(c); }, 0), ok = run.answer === truth, rt = 0;
     var list = run.seq.map(function (c) { rt += tag(c); return '<div class="cr-rv">' + C.cardHtml(c, { cls: 'sm' }) + '<small>' + signed(rt) + '</small></div>'; }).join('');

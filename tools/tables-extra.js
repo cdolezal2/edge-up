@@ -97,7 +97,7 @@ module.exports = function (h) {
   const handName = r => r.map(x => RN[x]).join('-');
   const bjCount = n => n.toLocaleString('en-US');
 
-  const tcRankTable = '<table class="odds"><thead><tr><th>Hand</th><th>Combinations</th><th>Chance</th><th>Ante bonus</th><th>Pair Plus</th></tr></thead><tbody>' +
+  const tcRankTable = '<table class="odds"><thead><tr><th>Hand</th><th>Combos</th><th>Chance</th><th>Ante bonus</th><th>Pair Plus</th></tr></thead><tbody>' +
     [5, 4, 3, 2, 1, 0].map(c => `<tr><td>${CAT[c]}</td><td>${bjCount(catN[c])}</td><td>${p2(catP[c])}</td><td>${ANTE_BONUS[c] ? ANTE_BONUS[c] + ' to 1' : '–'}</td><td>${c ? PP_TABLES[0][1][c] + ' to 1' : 'Loses'}</td></tr>`).join('') + '</tbody></table>';
 
   page({

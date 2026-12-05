@@ -71,9 +71,9 @@ ${faq}${o.article ? '<script type="application/ld+json">' + JSON.stringify({ '@c
 ${o.noCrumbs ? '' : `<nav class="crumbs">${crumbs.map(c => `<a href="${c[1]}">${esc(c[0])}</a>`).join(' <span>/</span> ')}</nav>`}
 ${o.kicker ? `<p class="post-kicker">${esc(o.kicker)}</p>` : ''}<h1>${o.h1}</h1>${o.minutes ? `<p class="post-meta">${o.minutes} minute read</p>` : ''}
 ${o.body}
-<aside class="cta"><div><b>${o.ctaTitle || 'Practice it with live odds'}</b><p>${o.ctaText || 'Play with free play money. Turn the coach on to see the odds and the best move as you play.'}</p></div><a class="play big" href="${up}../index.html${o.app || '#lobby'}">${o.ctaButton || 'Open the table'}</a></aside>
+<aside class="cta"><div><b>${o.ctaTitle || 'Practice it with live odds'}</b><p>${o.ctaText || 'Play with free play money. Turn the coach on to see the odds and the best move as you play.'}</p></div><a class="play big" href="${o.ctaHref || up + '../index.html' + (o.app || '#lobby')}">${o.ctaButton || 'Open the table'}</a></aside>
 </main>
-<footer class="site"><p><a href="${up}index.html">The Playbook</a> · <a href="${up}../index.html#lobby">Play free</a> · <a href="${up}../index.html#feedback">Send feedback</a></p><p>Questions, ideas or something wrong? Email <a href="mailto:feedback@edge-up.com">feedback@edge-up.com</a>.</p><p>Edge Up is for learning and entertainment. No real money is used or won. If gambling stops being fun, call 1-800-GAMBLER.</p><p>© ${new Date().getFullYear()} Edge Up. All rights reserved.</p></footer>
+<footer class="site"><p><a href="${up}index.html">The Playbook</a> · <a href="${up}../index.html#lobby">Play free</a> · <a href="${up}../index.html#feedback">Send feedback</a> · <a href="${up}privacy.html">Privacy</a></p><p>Questions, ideas or something wrong? Email <a href="mailto:feedback@edge-up.com">feedback@edge-up.com</a>.</p><p>Edge Up is for learning and entertainment. No real money is used or won. If gambling stops being fun, call 1-800-GAMBLER.</p><p>© ${new Date().getFullYear()} Edge Up. All rights reserved.</p></footer>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "bebd609c9a054d3ebefaa47c9a593c19"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
@@ -497,6 +497,7 @@ crapsPages();
 rlPages();
 holdemPages();
 sideBetPages();
+page(require('./privacy.js')());
 const sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
   [SITE + '/'].concat(urls).map(u => `  <url><loc>${u}</loc></url>`).join('\n') + '\n</urlset>\n';
 fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sm);

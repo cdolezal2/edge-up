@@ -140,7 +140,7 @@
     var b = $('bankroll'); if (!b) return;
     b.textContent = money(wallet.balance);
     $('atTable').hidden = !wallet.atTable;
-    $('atTable').textContent = '+ ' + money(wallet.atTable) + ' at table';
+    $('atTable').innerHTML = '+ ' + money(wallet.atTable) + '<span class="at-word"> at table</span>';
     var sw = $('coachSwitch'), on = prefs.mode === 'teach';
     if (sw) { sw.classList.toggle('on', on); sw.setAttribute('aria-checked', on); sw.querySelector('.cs-state').textContent = on ? 'On' : 'Off'; }
     document.body.classList.toggle('casino-mode', prefs.mode === 'casino');

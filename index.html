@@ -26,8 +26,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&display=swap">
-<link rel="stylesheet" href="css/style.css?v=27">
-<link rel="stylesheet" href="css/games.css?v=27">
+<link rel="stylesheet" href="css/style.css?v=35">
+<link rel="stylesheet" href="css/games.css?v=35">
 </head>
 <body>
 <header class="topbar">
@@ -62,12 +62,14 @@
     <span class="game-name">Blackjack</span>
     <span class="edge-pill" id="bjEdge"></span>
     <span class="spacer"></span>
-    <button class="icon-btn" data-guide="blackjack">How to play</button>
-    <button class="icon-btn" data-sidebets="blackjack">Side bets</button>
-    <button class="icon-btn" data-drill="blackjack">Practice mistakes</button>
-    <button class="icon-btn" id="btnChart">Strategy chart</button>
-    <button class="icon-btn" id="btnCount" hidden>Count check</button>
-    <button class="icon-btn" id="btnBjRules">Table rules</button>
+    <div class="subbar-btns">
+      <button class="icon-btn" data-guide="blackjack">How to play</button>
+      <button class="icon-btn" data-sidebets="blackjack">Side bets</button>
+      <button class="icon-btn" data-drill="blackjack">Practice mistakes</button>
+      <button class="icon-btn" id="btnChart">Strategy chart</button>
+      <button class="icon-btn" id="btnCount" hidden>Count check</button>
+      <button class="icon-btn" id="btnBjRules">Table rules</button>
+    </div>
   </div>
   <main class="table">
     <section class="dealer-area">
@@ -105,12 +107,14 @@
     <span class="game-name">Roulette</span>
     <span class="edge-pill" id="rlEdge"></span>
     <span class="spacer"></span>
-    <button class="icon-btn" data-guide="roulette">How to play</button>
-    <label class="mini-select">Wheel <select id="rlWheel">
-      <option value="double">American (0, 00)</option>
-      <option value="single">European (0)</option>
-      <option value="triple">Triple zero (0, 00, 000)</option>
-    </select></label>
+    <div class="subbar-btns">
+      <button class="icon-btn" data-guide="roulette">How to play</button>
+      <label class="mini-select">Wheel <select id="rlWheel">
+        <option value="double">American (0, 00)</option>
+        <option value="single">European (0)</option>
+        <option value="triple">Triple zero (0, 00, 000)</option>
+      </select></label>
+    </div>
   </div>
   <main class="table roulette-table">
     <div class="rl-top">
@@ -138,9 +142,11 @@
     <span class="game-name">Craps</span>
     <span class="edge-pill" id="crEdge"></span>
     <span class="spacer"></span>
-    <button class="icon-btn" data-guide="craps">How to play</button>
-    <button class="icon-btn" id="crSizes">Bet sizes</button>
-    <button class="icon-btn" data-sidebets="craps">Side bets</button>
+    <div class="subbar-btns">
+      <button class="icon-btn" data-guide="craps">How to play</button>
+      <button class="icon-btn" id="crSizes">Bet sizes</button>
+      <button class="icon-btn" data-sidebets="craps">Side bets</button>
+    </div>
   </div>
   <main class="table craps-table">
     <div class="cr-top">
@@ -169,10 +175,12 @@
     <span class="game-name">Texas Hold'em</span>
     <span class="edge-pill" id="heEdge"></span>
     <span class="spacer"></span>
-    <button class="icon-btn" data-guide="holdem">How to play</button>
-    <button class="icon-btn" data-drill="holdem">Practice mistakes</button>
-    <button class="icon-btn" id="heRanks">Hand rankings</button>
-    <button class="icon-btn" id="heLeave">Leave table</button>
+    <div class="subbar-btns">
+      <button class="icon-btn" data-guide="holdem">How to play</button>
+      <button class="icon-btn" data-drill="holdem">Practice mistakes</button>
+      <button class="icon-btn" id="heRanks">Hand rankings</button>
+      <button class="icon-btn" id="heLeave">Leave table</button>
+    </div>
   </div>
   <main class="table holdem-table">
     <div class="he-board">
@@ -203,10 +211,12 @@
     <span class="game-name">Three Card Poker</span>
     <span class="edge-pill" id="tcEdge"></span>
     <span class="spacer"></span>
-    <button class="icon-btn" data-guide="threecard">How to play</button>
-    <button class="icon-btn" data-sidebets="threecard">Side bets</button>
-    <button class="icon-btn" data-drill="threecard">Practice mistakes</button>
-    <button class="icon-btn" id="tcPays">Payouts</button>
+    <div class="subbar-btns">
+      <button class="icon-btn" data-guide="threecard">How to play</button>
+      <button class="icon-btn" data-sidebets="threecard">Side bets</button>
+      <button class="icon-btn" data-drill="threecard">Practice mistakes</button>
+      <button class="icon-btn" id="tcPays">Payouts</button>
+    </div>
   </div>
   <main class="table">
     <section class="dealer-area">
@@ -245,9 +255,11 @@
     <span class="game-name">Baccarat</span>
     <span class="edge-pill" id="bcEdge"></span>
     <span class="spacer"></span>
-    <button class="icon-btn" data-guide="baccarat">How to play</button>
-    <button class="icon-btn" data-sidebets="baccarat">Side bets</button>
-    <button class="icon-btn" id="bcRules">Drawing rules</button>
+    <div class="subbar-btns">
+      <button class="icon-btn" data-guide="baccarat">How to play</button>
+      <button class="icon-btn" data-sidebets="baccarat">Side bets</button>
+      <button class="icon-btn" id="bcRules">Drawing rules</button>
+    </div>
   </div>
   <main class="table bac-table">
     <div class="bac-hands">
@@ -293,22 +305,22 @@
   <form method="dialog"><button class="btn">Got it</button></form>
 </dialog>
 
-<script src="js/core.js?v=27"></script>
-<script src="js/engine.js?v=27"></script>
-<script src="js/explain.js?v=27"></script>
-<script src="js/app.js?v=27"></script>
-<script src="js/roulette.js?v=27"></script>
-<script src="js/craps.js?v=27"></script>
-<script src="js/poker-eval.js?v=27"></script>
-<script src="js/holdem.js?v=27"></script>
-<script src="js/threecard.js?v=27"></script>
-<script src="js/baccarat.js?v=27"></script>
-<script src="js/daily.js?v=27"></script>
-<script src="js/counting.js?v=27"></script>
-<script src="js/sidebets.js?v=27"></script>
-<script src="js/guides.js?v=27"></script>
-<script src="js/drills.js?v=27"></script>
-<script src="js/lobby.js?v=27"></script>
+<script src="js/core.js?v=35"></script>
+<script src="js/engine.js?v=35"></script>
+<script src="js/explain.js?v=35"></script>
+<script src="js/app.js?v=35"></script>
+<script src="js/roulette.js?v=35"></script>
+<script src="js/craps.js?v=35"></script>
+<script src="js/poker-eval.js?v=35"></script>
+<script src="js/holdem.js?v=35"></script>
+<script src="js/threecard.js?v=35"></script>
+<script src="js/baccarat.js?v=35"></script>
+<script src="js/daily.js?v=35"></script>
+<script src="js/counting.js?v=35"></script>
+<script src="js/sidebets.js?v=35"></script>
+<script src="js/guides.js?v=35"></script>
+<script src="js/drills.js?v=35"></script>
+<script src="js/lobby.js?v=35"></script>
 <script>Core.init();</script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "bebd609c9a054d3ebefaa47c9a593c19"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
