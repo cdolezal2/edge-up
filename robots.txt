@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://cdolezal2.github.io/edge-up/sitemap.xml
+Sitemap: https://edge-up.com/sitemap.xml

@@ -2,7 +2,7 @@
 
 A free casino strategy trainer: blackjack, card counting, craps, roulette, baccarat, Three Card Poker and Texas Hold'em, played with play money and a coach that shows the odds.
 
-Live site: https://cdolezal2.github.io/edge-up/
+Live site: https://edge-up.com/
 
 ## Running it locally
 
@@ -19,7 +19,7 @@ Then open http://localhost:8765.
 The articles and odds tables in `playbook/` are generated from the game engines:
 
 ```bash
-SITE_URL=https://cdolezal2.github.io/edge-up node tools/build-pages.js
+SITE_URL=https://edge-up.com node tools/build-pages.js
 ```
 
 Run it again after changing `tools/articles.js`, `tools/tables-extra.js` or any game math, and whenever the site moves to a new domain.
