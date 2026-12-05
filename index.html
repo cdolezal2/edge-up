@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Edge Up: Free Casino Strategy Trainer for Blackjack, Card Counting and Craps</title>
+<meta name="description" content="Get an edge at the casino. Practice blackjack basic strategy, card counting, craps, roulette, baccarat, Three Card Poker and Hold'em with live odds and a coach. Free, play money.">
+<link rel="canonical" href="https://cdolezal2.github.io/edge-up/">
+<meta property="og:title" content="Edge Up: Free Casino Strategy Trainer">
+<meta property="og:description" content="Practice blackjack, card counting and every table game with live odds before you play for real.">
+<meta property="og:type" content="website">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Edge Up","applicationCategory":"GameApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Casino strategy trainer: blackjack basic strategy, Hi-Lo card counting, craps, roulette, baccarat, Three Card Poker and Texas Hold'em with live odds."}</script>
+<meta name="theme-color" content="#0b5d2e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&display=swap">
+<link rel="stylesheet" href="css/style.css?v=22">
+<link rel="stylesheet" href="css/games.css?v=22">
+</head>
+<body>
+<header class="topbar">
+  <button class="icon-btn" id="btnLobby" onclick="location.hash='#lobby'" hidden>Lobby</button>
+  <a class="brand" href="#lobby">Edge Up</a>
+  <div class="mode-wrap">
+    <button class="coach-switch" id="coachSwitch" role="switch" aria-checked="true">
+      <span class="cs-label">Coach</span><span class="cs-track"><span class="cs-knob"></span></span><span class="cs-state">On</span>
+    </button>
+    <button class="mode-info" id="modeInfo" aria-label="What does the coach do?" aria-describedby="modeTip">i</button>
+    <div class="mode-tip" id="modeTip" role="tooltip"><b>Coach on</b> shows the live odds and the best move, and explains your mistakes. <b>Coach off</b> hides all help, like a real casino table. Your readiness score comes from coach-off play, and each setting keeps its own stats.</div>
+  </div>
+  <div class="stats">
+    <span>Bankroll <b id="bankroll">$1,000</b> <small id="atTable" hidden></small></span>
+  </div>
+  <nav>
+    <a class="icon-btn pb-top" href="playbook/index.html">Playbook</a>
+    <button class="icon-btn" id="btnStats">Stats</button>
+    <button class="icon-btn" id="btnSettings">Settings</button>
+    <button class="icon-btn" id="btnHelp">Help</button>
+  </nav>
+</header>
+
+<!-- ===================== LOBBY ===================== -->
+<section class="view" id="view-lobby" hidden>
+  <div class="lobby" id="lobby"></div>
+</section>
+
+<!-- ===================== BLACKJACK ===================== -->
+<section class="view game" id="view-blackjack" hidden>
+  <div class="subbar">
+    <span class="game-name">Blackjack</span>
+    <span class="edge-pill" id="bjEdge"></span>
+    <span class="spacer"></span>
+    <button class="icon-btn" data-guide="blackjack">How to play</button>
+    <button class="icon-btn" data-sidebets="blackjack">Side bets</button>
+    <button class="icon-btn" data-drill="blackjack">Practice mistakes</button>
+    <button class="icon-btn" id="btnChart">Strategy chart</button>
+    <button class="icon-btn" id="btnCount" hidden>Count check</button>
+    <button class="icon-btn" id="btnBjRules">Table rules</button>
+  </div>
+  <main class="table">
+    <section class="dealer-area">
+      <div class="label">Dealer <span id="dealerTotal" class="total"></span></div>
+      <div class="hand" id="dealerHand"></div>
+    </section>
+    <section class="seats" id="seats"></section>
+    <section class="coach" id="coach" hidden></section>
+  </main>
+  <footer class="controls">
+    <div class="cc-panel" id="countCheck" role="region" aria-label="Count check" hidden></div>
+    <div class="bet-row" id="betRow">
+      <div class="chips" id="bjChips">
+        <button class="chip c5" data-chip="5">5</button>
+        <button class="chip c25" data-chip="25">25</button>
+        <button class="chip c100" data-chip="100">100</button>
+        <button class="chip c500" data-chip="500">500</button>
+      </div>
+      <div class="bet-amount">Bet <b id="betAmount">$0</b> <button class="link" id="btnClear">Clear</button></div>
+      <button class="btn primary" id="btnDeal">Deal</button>
+    </div>
+    <div class="action-row" id="actionRow" hidden>
+      <button class="btn" data-act="hit">Hit</button>
+      <button class="btn" data-act="stand">Stand</button>
+      <button class="btn" data-act="double">Double</button>
+      <button class="btn" data-act="split">Split</button>
+      <button class="btn" data-act="surrender">Surrender</button>
+    </div>
+  </footer>
+</section>
+
+<!-- ===================== ROULETTE ===================== -->
+<section class="view game" id="view-roulette" hidden>
+  <div class="subbar">
+    <span class="game-name">Roulette</span>
+    <span class="edge-pill" id="rlEdge"></span>
+    <span class="spacer"></span>
+    <button class="icon-btn" data-guide="roulette">How to play</button>
+    <label class="mini-select">Wheel <select id="rlWheel">
+      <option value="double">American (0, 00)</option>
+      <option value="single">European (0)</option>
+      <option value="triple">Triple zero (0, 00, 000)</option>
+    </select></label>
+  </div>
+  <main class="table roulette-table">
+    <div class="rl-top">
+      <div class="wheel-wrap"><svg id="rlWheelSvg" viewBox="-110 -110 220 220" aria-label="Roulette wheel"></svg><div class="wheel-ball" id="rlResult"></div></div>
+      <div class="rl-history"><div class="label">Last spins</div><div id="rlHistory" class="history-row"></div></div>
+    </div>
+    <div class="rl-board-wrap"><div class="rl-board" id="rlBoard"></div></div>
+    <section class="coach" id="rlCoach" hidden></section>
+  </main>
+  <footer class="controls">
+    <div class="bet-row">
+      <div class="chips" id="rlChips"></div>
+      <div class="bet-amount">On table <b id="rlTotal">$0</b></div>
+      <button class="link" id="rlUndo">Undo</button>
+      <button class="link" id="rlClear">Clear</button>
+      <button class="link" id="rlRebet">Rebet</button>
+      <button class="btn primary" id="rlSpin">Spin</button>
+    </div>
+  </footer>
+</section>
+
+<!-- ===================== CRAPS ===================== -->
+<section class="view game" id="view-craps" hidden>
+  <div class="subbar">
+    <span class="game-name">Craps</span>
+    <span class="edge-pill" id="crEdge"></span>
+    <span class="spacer"></span>
+    <button class="icon-btn" data-guide="craps">How to play</button>
+    <button class="icon-btn" data-sidebets="craps">Side bets</button>
+  </div>
+  <main class="table craps-table">
+    <div class="cr-top">
+      <div class="dice" id="crDice"></div>
+      <div class="cr-status" id="crStatus"></div>
+      <div class="rl-history"><div class="label">Last rolls</div><div id="crHistory" class="history-row"></div></div>
+    </div>
+    <div class="cr-board" id="crBoard"></div>
+    <section class="coach" id="crCoach" hidden></section>
+  </main>
+  <footer class="controls">
+    <div class="bet-row">
+      <div class="chips" id="crChips"></div>
+      <div class="bet-amount">On table <b id="crTotal">$0</b></div>
+      <button class="link" id="crUndo">Undo</button>
+      <button class="link" id="crClear">Take down</button>
+      <button class="link" id="crRebet">Rebet</button>
+      <button class="btn primary" id="crRoll">Roll</button>
+    </div>
+  </footer>
+</section>
+
+<!-- ===================== TEXAS HOLD'EM ===================== -->
+<section class="view game" id="view-holdem" hidden>
+  <div class="subbar">
+    <span class="game-name">Texas Hold'em</span>
+    <span class="edge-pill" id="heEdge"></span>
+    <span class="spacer"></span>
+    <button class="icon-btn" data-guide="holdem">How to play</button>
+    <button class="icon-btn" data-drill="holdem">Practice mistakes</button>
+    <button class="icon-btn" id="heRanks">Hand rankings</button>
+    <button class="icon-btn" id="heLeave">Leave table</button>
+  </div>
+  <main class="table holdem-table">
+    <div class="he-board">
+      <div class="he-pot" id="hePot"></div>
+      <div class="hand he-community" id="heCommunity"></div>
+      <div class="he-log" id="heLog"></div>
+    </div>
+    <section class="seats he-seats" id="heSeats"></section>
+    <section class="coach" id="heCoach" hidden></section>
+  </main>
+  <footer class="controls">
+    <div class="bet-row" id="heSitRow"></div>
+    <div class="action-row" id="heActions" hidden>
+      <button class="btn" id="heFold">Fold</button>
+      <button class="btn" id="heCall">Check</button>
+      <div class="raise-box">
+        <input type="range" id="heRaiseSlider" min="0" max="100" step="1" aria-label="Raise amount">
+        <div class="raise-presets"><button class="link" data-pre="0.5">½ pot</button><button class="link" data-pre="1">Pot</button><button class="link" data-pre="all">All-in</button></div>
+      </div>
+      <button class="btn primary" id="heRaise">Raise</button>
+    </div>
+  </footer>
+</section>
+
+<!-- ===================== THREE CARD POKER ===================== -->
+<section class="view game" id="view-threecard" hidden>
+  <div class="subbar">
+    <span class="game-name">Three Card Poker</span>
+    <span class="edge-pill" id="tcEdge"></span>
+    <span class="spacer"></span>
+    <button class="icon-btn" data-guide="threecard">How to play</button>
+    <button class="icon-btn" data-sidebets="threecard">Side bets</button>
+    <button class="icon-btn" data-drill="threecard">Practice mistakes</button>
+    <button class="icon-btn" id="tcPays">Payouts</button>
+  </div>
+  <main class="table">
+    <section class="dealer-area">
+      <div class="label">Dealer <span id="tcDealerRank" class="total"></span></div>
+      <div class="hand spread" id="tcDealer"></div>
+    </section>
+    <section class="tc-player">
+      <div class="tc-spots">
+        <button class="tc-spot" id="tcSpot-pp"><span class="tc-name">Pair Plus</span><span class="tc-stack" id="tcStack-pp"></span></button>
+        <button class="tc-spot main" id="tcSpot-ante"><span class="tc-name">Ante</span><span class="tc-stack" id="tcStack-ante"></span></button>
+        <div class="tc-spot off" id="tcSpot-play"><span class="tc-name">Play</span><span class="tc-stack" id="tcStack-play"></span></div>
+      </div>
+      <div class="label">You <span id="tcYouRank" class="total"></span></div>
+      <div class="hand spread" id="tcYou"></div>
+      <div class="tc-result" id="tcResult"></div>
+    </section>
+    <section class="coach" id="tcCoach" hidden></section>
+  </main>
+  <footer class="controls">
+    <div class="bet-row" id="tcBetRow">
+      <div class="chips" id="tcChips"></div>
+      <div class="bet-amount">On table <b id="tcTotal">$0</b></div>
+      <button class="link" id="tcClear">Clear</button>
+      <button class="btn primary" id="tcDeal">Deal</button>
+    </div>
+    <div class="action-row" id="tcActRow" hidden>
+      <button class="btn" id="tcFold">Fold</button>
+      <button class="btn" id="tcPlay">Play</button>
+    </div>
+  </footer>
+</section>
+
+<!-- ===================== BACCARAT ===================== -->
+<section class="view game" id="view-baccarat" hidden>
+  <div class="subbar">
+    <span class="game-name">Baccarat</span>
+    <span class="edge-pill" id="bcEdge"></span>
+    <span class="spacer"></span>
+    <button class="icon-btn" data-guide="baccarat">How to play</button>
+    <button class="icon-btn" data-sidebets="baccarat">Side bets</button>
+    <button class="icon-btn" id="bcRules">Drawing rules</button>
+  </div>
+  <main class="table bac-table">
+    <div class="bac-hands">
+      <section class="bac-side"><div class="label">Player <span class="total" id="bcPTotal"></span></div><div class="hand spread" id="bcPlayer"></div></section>
+      <section class="bac-side"><div class="label">Banker <span class="total" id="bcBTotal"></span></div><div class="hand spread" id="bcBanker"></div></section>
+    </div>
+    <div class="bac-result" id="bcResult"></div>
+    <div class="bac-layout">
+      <button class="bac-spot player" data-bet="player"><b>Player</b><small>pays 1 to 1</small><span class="bac-stack" id="bcStack-player"></span></button>
+      <button class="bac-spot tie" data-bet="tie"><b>Tie</b><small>pays 8 to 1</small><span class="bac-stack" id="bcStack-tie"></span></button>
+      <button class="bac-spot banker" data-bet="banker"><b>Banker</b><small>pays 0.95 to 1</small><span class="bac-stack" id="bcStack-banker"></span></button>
+    </div>
+    <div class="bac-road"><div class="label">Last hands</div><div id="bcRoad" class="history-row"></div></div>
+    <section class="coach" id="bcCoach" hidden></section>
+  </main>
+  <footer class="controls">
+    <div class="bet-row">
+      <div class="chips" id="bcChips"></div>
+      <div class="bet-amount">On table <b id="bcTotal">$0</b></div>
+      <button class="link" id="bcUndo">Undo</button>
+      <button class="link" id="bcClear">Clear</button>
+      <button class="link" id="bcRebet">Rebet</button>
+      <button class="btn primary" id="bcDeal">Deal</button>
+    </div>
+  </footer>
+</section>
+
+<!-- ===================== THE DAILY ===================== -->
+<section class="view daily-view" id="view-daily" hidden>
+  <main class="dy-room" id="dyRoom"></main>
+</section>
+
+<!-- ===================== COUNTING TRAINER ===================== -->
+<section class="view count-view" id="view-count" hidden>
+  <main class="ct-room" id="ctRoom"></main>
+</section>
+
+<div class="toast" id="toast" hidden></div>
+
+<dialog id="modal">
+  <div class="modal-body" id="modalBody"></div>
+  <div class="modal-foot" id="modalFoot"></div>
+  <form method="dialog"><button class="btn">Got it</button></form>
+</dialog>
+
+<script src="js/core.js?v=22"></script>
+<script src="js/engine.js?v=22"></script>
+<script src="js/explain.js?v=22"></script>
+<script src="js/app.js?v=22"></script>
+<script src="js/roulette.js?v=22"></script>
+<script src="js/craps.js?v=22"></script>
+<script src="js/poker-eval.js?v=22"></script>
+<script src="js/holdem.js?v=22"></script>
+<script src="js/threecard.js?v=22"></script>
+<script src="js/baccarat.js?v=22"></script>
+<script src="js/daily.js?v=22"></script>
+<script src="js/counting.js?v=22"></script>
+<script src="js/sidebets.js?v=22"></script>
+<script src="js/guides.js?v=22"></script>
+<script src="js/drills.js?v=22"></script>
+<script src="js/lobby.js?v=22"></script>
+<script>Core.init();</script>
+</body>
+</html>

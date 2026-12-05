@@ -1,0 +1,9 @@
+# Private planning notes (kept on this computer only)
+MARKET-RESEARCH.md
+RESEARCH.md
+BACKLOG.md
+
+# Local tool settings and system files
+.claude/
+.DS_Store
+node_modules/
