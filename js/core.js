@@ -312,35 +312,22 @@
     var r = RANK_CH[c >> 2], s = SUIT_CH[c & 3], face = 'JQK'.indexOf(r) >= 0;
     return '<div class="card ' + SUIT_COL[c & 3] + (face ? ' face' : '') + anim + (opts.cls ? ' ' + opts.cls : '') + '" aria-label="' + r + ' ' + s + '"><div class="corner tl">' + r + '<small>' + s + '</small></div><div class="pip">' + (face ? faceArt(r, s) : s) + '</div><div class="corner br">' + r + '<small>' + s + '</small></div></div>';
   }
-  // Court-card artwork: an original, double-headed figure (King, Queen or Jack) drawn as inline SVG.
-  // The robe uses currentColor, so it follows the card's suit color.
+  // Court-card artwork: a simple, original double-headed figure (King, Queen or Jack) as inline SVG.
+  // The robe uses currentColor, so it follows the card's suit color. Sized to sit between the corner indexes.
   var FACE_CACHE = {};
-  function faceArt(r, s) {
-    var k = r + s; if (FACE_CACHE[k]) return FACE_CACHE[k];
-    var G = '#c99a2e', SK = '#f4dcb8', HR = '#6e4522', BL = '#2b5ea8', INK = '#2a2118';
-    var half = '<path d="M6 30 Q7 20 16 19 L28 19 Q37 20 38 30 Z" fill="currentColor"/>' +
-      '<path d="M16 19 L22 26 L28 19" fill="none" stroke="' + G + '" stroke-width="1.3"/>' +
-      '<path d="M8 30 Q9 24 13 22" fill="none" stroke="' + G + '" stroke-width=".8"/><path d="M36 30 Q35 24 31 22" fill="none" stroke="' + G + '" stroke-width=".8"/>';
-    var head = '<circle cx="22" cy="12" r="5" fill="' + SK + '" stroke="' + INK + '" stroke-width=".5"/>' +
-      '<circle cx="20.2" cy="11.8" r=".6" fill="' + INK + '"/><circle cx="23.8" cy="11.8" r=".6" fill="' + INK + '"/><path d="M20.8 14.6 Q22 15.3 23.2 14.6" fill="none" stroke="' + INK + '" stroke-width=".5"/>';
-    if (r === 'K') {
-      half += '<line x1="35" y1="2" x2="35" y2="27" stroke="#8d96a0" stroke-width="1.5"/><line x1="32" y1="8" x2="38" y2="8" stroke="' + G + '" stroke-width="1.4"/>' +
-        head + '<path d="M17 13.5 Q22 23 27 13.5 Q22 16.5 17 13.5 Z" fill="' + HR + '"/>' +
-        '<path d="M15.5 8.5 L16 2.5 L19 5.5 L22 1.5 L25 5.5 L28 2.5 L28.5 8.5 Z" fill="' + G + '" stroke="' + INK + '" stroke-width=".4"/><circle cx="22" cy="6" r=".9" fill="' + BL + '"/>';
-    } else if (r === 'Q') {
-      half += '<path d="M16.5 11 Q14.5 20 18.5 21 L18.5 11 Z" fill="' + HR + '"/><path d="M27.5 11 Q29.5 20 25.5 21 L25.5 11 Z" fill="' + HR + '"/>' + head +
-        '<path d="M17 8 L17.8 3.5 L20 6.2 L22 2.5 L24 6.2 L26.2 3.5 L27 8 Z" fill="' + G + '" stroke="' + INK + '" stroke-width=".4"/>' +
-        '<line x1="10" y1="22" x2="10" y2="29" stroke="#3d7a3a" stroke-width=".9"/>' +
-        '<circle cx="8.6" cy="21" r="1.5" fill="currentColor"/><circle cx="11.4" cy="21" r="1.5" fill="currentColor"/><circle cx="10" cy="19.6" r="1.5" fill="currentColor"/><circle cx="10" cy="22.4" r="1.5" fill="currentColor"/><circle cx="10" cy="21" r="1" fill="' + G + '"/>';
-    } else {
-      half += '<line x1="9" y1="3" x2="9" y2="28" stroke="#8a6a3a" stroke-width="1.3"/><path d="M9 0.5 L7 5 L11 5 Z" fill="' + G + '"/>' +
-        '<path d="M17 10.5 Q15.8 16 18 17 L18 10.5 Z" fill="' + HR + '"/><path d="M27 10.5 Q28.2 16 26 17 L26 10.5 Z" fill="' + HR + '"/>' + head +
-        '<path d="M16 9.5 Q22 3 29 7.5 L28 9.5 Z" fill="' + BL + '" stroke="' + INK + '" stroke-width=".4"/><path d="M27.5 7.5 Q33 5 37 1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>';
-    }
-    half += '<text x="3.5" y="8" font-size="7" fill="currentColor" font-family="Georgia,serif">' + s + '</text>';
-    var svg = '<svg class="face-art" viewBox="0 0 44 60" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="44" height="60" fill="#fbf4e2"/>' +
-      '<g>' + half + '</g><g transform="rotate(180 22 30)">' + half + '</g><line x1="1" y1="30" x2="43" y2="30" stroke="' + G + '" stroke-width=".8"/></svg>';
-    return (FACE_CACHE[k] = svg);
+  function faceArt(r) {
+    if (FACE_CACHE[r]) return FACE_CACHE[r];
+    var G = '#c99a2e', SK = '#f4dcb8', HR = '#5a3b1e', BL = '#2b5ea8';
+    var half = '<path d="M3 35 Q4 24 11 23 L23 23 Q30 24 31 35 Z" fill="currentColor"/>' +
+      '<path d="M11 23 L17 29 L23 23" fill="none" stroke="' + G + '" stroke-width="1.4"/>';
+    if (r === 'Q') half += '<path d="M11.5 13 Q10.5 22 13.5 22.5 L13.5 13 Z M22.5 13 Q23.5 22 20.5 22.5 L20.5 13 Z" fill="' + HR + '"/>';
+    half += '<circle cx="17" cy="15" r="5.5" fill="' + SK + '"/>';
+    if (r === 'K') half += '<path d="M12.5 16.5 Q17 24 21.5 16.5 Q17 19 12.5 16.5 Z" fill="' + HR + '"/><path d="M11 10.5 L11.5 4.5 L14.3 7.5 L17 3.5 L19.7 7.5 L22.5 4.5 L23 10.5 Z" fill="' + G + '"/>';
+    else if (r === 'Q') half += '<path d="M12 10.5 Q17 3.5 22 10.5 Z" fill="' + G + '"/><circle cx="17" cy="5.6" r="1.2" fill="' + G + '"/>';
+    else half += '<path d="M11 11.5 Q17 4 24 9 L23 11.5 Z" fill="' + BL + '"/>';
+    var svg = '<svg class="face-art" viewBox="0 0 34 70" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="34" height="70" fill="#fbf4e2"/>' +
+      '<g>' + half + '</g><g transform="rotate(180 17 35)">' + half + '</g><line x1="0" y1="35" x2="34" y2="35" stroke="' + G + '" stroke-width=".8"/></svg>';
+    return (FACE_CACHE[r] = svg);
   }
   function resetSeen(prefix) { Object.keys(seenCards).forEach(function (k) { if (k.indexOf(prefix) === 0) delete seenCards[k]; }); }
 
