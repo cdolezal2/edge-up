@@ -24,6 +24,9 @@ const urls = [];
 // ---------- page template ----------
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function textOnly(s) { return String(s).replace(/<[^>]+>/g, ''); }
+const OG_BY_DIR = { blackjack: 'blackjack', craps: 'craps', roulette: 'roulette', holdem: 'holdem', 'side-bets': 'sidebets', threecard: 'threecard', baccarat: 'baccarat' };
+const OG_BY_KICKER = { 'Start here': 'site', 'Card counting': 'counting', 'Best bets': 'playbook', Blackjack: 'blackjack', 'Side bets': 'sidebets', Craps: 'craps', Baccarat: 'baccarat', 'Three Card Poker': 'threecard', Roulette: 'roulette' };
+function ogKey(o) { const dir = o.path.split('/')[0]; return OG_BY_DIR[dir] || OG_BY_KICKER[o.kicker] || 'playbook'; }
 function page(o) {
   const url = (SITE + '/playbook/' + o.path).replace(/index\.html$/, '');
   urls.push(url);
@@ -46,6 +49,14 @@ function page(o) {
 <meta property="og:description" content="${esc(o.desc)}">
 <meta property="og:type" content="article">
 <meta property="og:url" content="${url}">
+<meta property="og:image" content="${SITE}/img/og/${ogKey(o)}.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Edge Up: ${esc(textOnly(o.h1))}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(o.title)}">
+<meta name="twitter:description" content="${esc(o.desc)}">
+<meta name="twitter:image" content="${SITE}/img/og/${ogKey(o)}.jpg">
 <link rel="icon" href="${up}../icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

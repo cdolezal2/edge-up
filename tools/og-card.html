@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<!--
+  Share-card template (1200x630). tools/build-og.sh opens this in headless Chrome as og-card.html#<key>
+  and saves a PNG per section to img/og/. Edit the SECTIONS table below to change the wording.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&display=block">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; color: #fbf4e2;
+    background: radial-gradient(ellipse at 30% 35%, #1a8a4d 0%, #0d6234 45%, #063a1f 100%); position: relative; }
+  .rail { position: absolute; inset: 0; border: 18px solid #3a2414; box-shadow: inset 0 0 0 3px #c99a2e, inset 0 0 60px rgba(0,0,0,.45); }
+  .inner { position: absolute; inset: 40px; border: 2px solid rgba(241,209,122,.55); border-radius: 26px; }
+  .brand { position: absolute; left: 86px; top: 74px; font-family: "Limelight", Georgia, serif; font-size: 46px; color: #ffe9a8;
+    text-shadow: 0 0 18px rgba(255,200,100,.55); }
+  .text { position: absolute; left: 86px; top: 170px; width: 640px; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-size: 78px; line-height: 1.04; font-weight: 700; color: #fff; letter-spacing: -1px; text-wrap: balance; }
+  p { margin-top: 24px; font-size: 32px; line-height: 1.3; color: #e8dcb8; text-wrap: pretty; }
+  .foot { position: absolute; left: 86px; bottom: 76px; display: flex; gap: 22px; align-items: center; font-size: 26px; color: #f1d17a; font-weight: 700; }
+  .foot span { color: #c9d9c9; font-weight: 500; }
+  .art { position: absolute; right: 70px; top: 0; bottom: 0; width: 400px; display: flex; align-items: center; justify-content: center; }
+  /* cards */
+  .card { position: absolute; width: 170px; height: 238px; background: #fff; border-radius: 16px; box-shadow: 0 14px 30px rgba(0,0,0,.45);
+    font-family: Georgia, serif; color: #1b1b1b; }
+  .card.red { color: #c8352e; }
+  .card .c { position: absolute; left: 16px; top: 12px; text-align: center; font-weight: 700; font-size: 40px; line-height: .95; }
+  .card .c small { display: block; font-size: 34px; }
+  .card .pip { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 96px; }
+  /* chips */
+  .chip { position: absolute; width: 120px; height: 120px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font: 700 36px Georgia, serif; color: #fff; box-shadow: 0 10px 22px rgba(0,0,0,.45);
+    background: radial-gradient(circle, var(--c) 0 50%, #fff 50% 54%, var(--c) 54% 100%); border: 8px dashed rgba(255,255,255,.85); }
+  /* dice */
+  .die { position: absolute; width: 160px; height: 160px; background: #fbf4e2; border-radius: 26px; box-shadow: 0 14px 30px rgba(0,0,0,.45), inset 0 -6px 0 rgba(0,0,0,.08);
+    display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 22px; }
+  .die i { width: 28px; height: 28px; border-radius: 50%; background: #b3261e; place-self: center; visibility: hidden; }
+  .die i.on { visibility: visible; }
+  .big { font: 700 96px Georgia, serif; color: #ff9a8f; text-shadow: 0 6px 20px rgba(0,0,0,.4); }
+  .bead { position: absolute; width: 74px; height: 74px; border-radius: 50%; border: 4px solid #f1d17a; display: flex; align-items: center; justify-content: center; font: 700 34px Arial, sans-serif; color: #fff; }
+</style>
+</head>
+<body>
+<div class="rail"></div><div class="inner"></div>
+<div class="brand">Edge Up</div>
+<div class="text"><h1 id="t"></h1><p id="s"></p></div>
+<div class="foot">edge-up.com <span>Free. Play money. Real odds.</span></div>
+<div class="art" id="art"></div>
+<script>
+  var SECTIONS = {
+    site: ['Get an edge before you play', 'Blackjack, card counting, craps and every table game, with live odds and a coach.', 'cards'],
+    playbook: ['The Playbook', 'The right play for every casino situation, with the real odds.', 'cards'],
+    blackjack: ['Blackjack strategy', 'Every hand against every dealer card, worked out exactly.', 'cards'],
+    counting: ['Card counting, step by step', 'Running count, true count and the bet ramp. Practice free.', 'count'],
+    craps: ['Craps: the best bets', 'Which bets to make, which to skip, and the right amounts.', 'dice'],
+    roulette: ['Roulette odds', 'Every bet on every wheel, and why no system beats it.', 'chips'],
+    baccarat: ['Baccarat odds', 'Banker, Player and Tie, worked out exactly for 8 decks.', 'baccarat'],
+    threecard: ['Three Card Poker', 'Play Q-6-4 or better. The full odds, hand by hand.', 'three'],
+    holdem: ['Hold\'em starting hands', 'All 169 starting hands with their odds.', 'holdem'],
+    sidebets: ['Side bets, exposed', 'The big payouts on the felt, and what they really cost.', 'side'],
+  };
+  function card(rank, suit, red, x, y, rot) {
+    return '<div class="card' + (red ? ' red' : '') + '" style="left:' + x + 'px;top:' + y + 'px;transform:rotate(' + rot + 'deg)"><div class="c">' + rank + '<small>' + suit + '</small></div><div class="pip">' + suit + '</div></div>';
+  }
+  function die(n, x, y, rot) {
+    var on = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }[n];
+    var h = ''; for (var i = 0; i < 9; i++) h += '<i class="' + (on.indexOf(i) >= 0 ? 'on' : '') + '"></i>';
+    return '<div class="die" style="left:' + x + 'px;top:' + y + 'px;transform:rotate(' + rot + 'deg)">' + h + '</div>';
+  }
+  function chip(label, color, x, y) { return '<div class="chip" style="--c:' + color + ';left:' + x + 'px;top:' + y + 'px">' + label + '</div>'; }
+  var ART = {
+    cards: '<div style="position:relative;width:360px;height:320px">' + card('A', '♠', false, 40, 40, -10) + card('K', '♥', true, 160, 30, 9) + '</div>',
+    count: '<div style="position:relative;width:380px;height:420px">' + chip('+1', '#2f8a55', 0, 0) + chip('0', '#55606b', 130, 0) + chip('−1', '#b2352e', 260, 0) + card('5', '♦', true, 40, 160, -6) + card('K', '♣', false, 170, 150, 7) + '</div>',
+    dice: '<div style="position:relative;width:360px;height:320px">' + die(6, 30, 60, -12) + die(1, 180, 120, 10) + '</div>',
+    chips: '<div style="position:relative;width:360px;height:320px">' + chip('0', '#2f8a55', 40, 40) + chip('00', '#2f8a55', 190, 40) + chip('17', '#1b1b1b', 40, 180) + chip('32', '#b2352e', 190, 180) + '</div>',
+    baccarat: '<div style="position:relative;width:380px;height:340px">' + card('K', '♠', false, 30, 20, -8) + card('9', '♥', true, 150, 30, 8) +
+      '<div class="bead" style="left:90px;top:262px;background:#b2352e">B</div><div class="bead" style="left:190px;top:262px;background:#2b5ea8">P</div></div>',
+    three: '<div style="position:relative;width:380px;height:320px">' + card('Q', '♥', true, 0, 50, -12) + card('6', '♠', false, 105, 30, 0) + card('4', '♦', true, 210, 50, 12) + '</div>',
+    holdem: '<div style="position:relative;width:360px;height:320px">' + card('A', '♥', true, 40, 40, -9) + card('A', '♠', false, 160, 30, 8) + '</div>',
+    side: '<div style="text-align:center"><div class="big">24.71%</div><p style="margin-top:8px;font-size:30px;color:#e8dcb8">house edge on Lucky Ladies</p></div>',
+  };
+  var key = (location.hash || '#site').slice(1), s = SECTIONS[key] || SECTIONS.site;
+  document.getElementById('t').textContent = s[0];
+  document.getElementById('s').textContent = s[1];
+  document.getElementById('art').innerHTML = ART[s[2]];
+</script>
+</body>
+</html>
