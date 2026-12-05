@@ -16,7 +16,7 @@ const BJ = require('../js/engine.js');
 const Explain = require('../js/explain.js').Explain;
 const Poker = require('../js/poker-eval.js');
 
-const SITE = (process.env.SITE_URL || 'https://edgeup.example').replace(/\/$/, '');
+const SITE = (process.env.SITE_URL || 'https://edge-up.com').replace(/\/$/, '');
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'playbook');
 const urls = [];
@@ -62,7 +62,7 @@ ${o.kicker ? `<p class="post-kicker">${esc(o.kicker)}</p>` : ''}<h1>${o.h1}</h1>
 ${o.body}
 <aside class="cta"><div><b>${o.ctaTitle || 'Practice it with live odds'}</b><p>${o.ctaText || 'Play with free play money. Turn the coach on to see the odds and the best move as you play.'}</p></div><a class="play big" href="${up}../index.html${o.app || '#lobby'}">${o.ctaButton || 'Open the table'}</a></aside>
 </main>
-<footer class="site"><p><a href="${up}index.html">The Playbook</a> · <a href="${up}../index.html#lobby">Play free</a> · <a href="${up}../index.html#feedback">Send feedback</a></p><p>Edge Up is for learning and entertainment. No real money is used or won. If gambling stops being fun, call 1-800-GAMBLER.</p><p>© ${new Date().getFullYear()} Edge Up. All rights reserved.</p></footer>
+<footer class="site"><p><a href="${up}index.html">The Playbook</a> · <a href="${up}../index.html#lobby">Play free</a> · <a href="${up}../index.html#feedback">Send feedback</a></p><p>Questions, ideas or something wrong? Email <a href="mailto:feedback@edge-up.com">feedback@edge-up.com</a>.</p><p>Edge Up is for learning and entertainment. No real money is used or won. If gambling stops being fun, call 1-800-GAMBLER.</p><p>© ${new Date().getFullYear()} Edge Up. All rights reserved.</p></footer>
 </body>
 </html>
 `;

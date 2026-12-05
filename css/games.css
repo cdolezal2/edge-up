@@ -626,3 +626,6 @@ body.in-count { background: radial-gradient(ellipse at 50% 0%, #26332d 0%, #151c
 .pb-links a:focus-visible { outline: 2px solid #f1d17a; outline-offset: 2px; }
 .fb-text textarea { width: 100%; margin-top: 6px; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid #cfc9b8; resize: vertical; }
 .pb-top { text-decoration: none; } @media (max-width: 640px) { .pb-top { display: none; } }
+
+.feedback-line { text-align: center; font-size: 14px; color: var(--ink); margin: 22px 0 0; }
+.feedback-line a, .feedback-line .link { color: #ffe9a8; font-weight: 700; }

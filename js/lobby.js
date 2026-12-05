@@ -93,7 +93,8 @@
         '<a class="btn primary" href="#count">Open the trainer</a></section>' +
       '<section class="pb-band"><div class="pb-head"><h2>The Playbook</h2><p>The right play for every situation, with the real odds.</p><a class="pb-all" href="playbook/index.html">Browse the Playbook</a></div>' +
         '<nav class="pb-links">' + [['how-to-get-an-edge-at-the-casino', 'How to get an edge on the house'], ['how-to-count-cards-in-blackjack', 'How to count cards'], ['best-and-worst-casino-bets', 'Best and worst bets'], ['side-bets/index', 'Side bets, exposed'], ['blackjack/index', 'Every blackjack hand'], ['blackjack-insurance', 'Should you take insurance?']].map(function (l) { return '<a href="playbook/' + l[0] + '.html">' + l[1] + '</a>'; }).join('') + '</nav></section>' +
-      '<p class="footnote"><button class="link" id="lobbyFeedback">Send feedback</button> · For learning and entertainment only. No real money is used or won. If gambling stops being fun, call 1-800-GAMBLER.<br>© ' + new Date().getFullYear() + ' Edge Up. All rights reserved.</p>';
+      '<p class="feedback-line">Ideas or something broken? <button class="link" id="lobbyFeedback">Submit feedback here</button> or email <a href="mailto:feedback@edge-up.com">feedback@edge-up.com</a>.</p>' +
+      '<p class="footnote">For learning and entertainment only. No real money is used or won. If gambling stops being fun, call 1-800-GAMBLER.<br>© ' + new Date().getFullYear() + ' Edge Up. All rights reserved.</p>';
     $('lobbyFair').onclick = function () { statsTab = 'fair'; openStats(); };
     $('lobbyStats').onclick = function () { statsTab = 'all'; openStats(); };
     $('lobbyFeedback').onclick = openFeedback;
@@ -376,9 +377,9 @@
 
   // ---------- feedback ----------
   // Opens the player's own email app with the message filled in. Set FEEDBACK_EMAIL to the inbox you want.
-  var FEEDBACK_EMAIL = 'feedback@edgeup.example';
+  var FEEDBACK_EMAIL = 'feedback@edge-up.com';
   function openFeedback() {
-    C.openModal('<h2>Send feedback</h2><p>Found a bug, want a game, or have an idea for the tables? It goes straight to the person who builds Edge Up.</p>' +
+    C.openModal('<h2>Send feedback</h2><p>Found a bug, want a game, or have an idea for the tables? It goes straight to the person who builds Edge Up. You can also email <a href="mailto:feedback@edge-up.com">feedback@edge-up.com</a> directly.</p>' +
       '<div class="settings" id="fbForm"><label>About <select name="topic"><option>An idea</option><option>Something looks off</option><option>A bug</option><option>The odds or a strategy</option><option>Something else</option></select></label>' +
       '<label class="fb-text">Your message<textarea name="msg" rows="5" placeholder="What would make Edge Up better?"></textarea></label></div>',
       '<button class="btn primary" id="fbSend">Send message</button>');
@@ -427,6 +428,7 @@
     '<h3>The coach</h3><p>With the <b>coach on</b>, you see live odds, the best move, and explanations when you slip up. Turn it <b>off</b> to play like a real casino and see how you\'d really do. Stats are kept separately for each, and readiness is based on coach-off play only.</p>' +
     '<h3>Where the numbers come from</h3><p>Every number is calculated, not copied. Blackjack odds come from an exact analysis of a 6-deck shoe. Roulette and craps odds are exact probabilities for the bets on the table. Hold\'em odds are simulated thousands of times per decision. Three Card Poker checks your hand against all 18,424 dealer hands it could face, and baccarat uses the exact 8-deck results.</p>' +
     '<h3>The house edge</h3><p>The house edge is the share of each bet the casino keeps over time. It\'s shown on every table and compared on the lobby. No strategy removes it, except in poker, where you play other people and the casino takes a rake.</p>' +
+    '<h3>Feedback</h3><p>Ideas, bugs or a game you want to see? Email <a href="mailto:feedback@edge-up.com">feedback@edge-up.com</a>.</p>' +
     '<p class="legend">For learning and entertainment only. No real money. If gambling stops being fun, call 1-800-GAMBLER.</p><p class="legend">© ' + new Date().getFullYear() + ' Edge Up. All rights reserved.</p>';
 
   $('btnStats').onclick = openStats;
