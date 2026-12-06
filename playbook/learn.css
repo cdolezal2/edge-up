@@ -5,7 +5,8 @@ html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--ivory); color: var(--ink); font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
 a { color: var(--felt); }
 header.site { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; background: radial-gradient(ellipse at 30% 0%, #17844a, var(--deep)); border-bottom: 4px solid var(--brass); }
-header.site .brand { font-family: "Limelight", Georgia, serif; font-size: 24px; color: #ffe9a8; text-decoration: none; text-shadow: 0 0 10px rgba(255,200,100,.45); }
+header.site .brand-mark { width: 26px; height: 26px; flex: none; }
+header.site .brand { display: inline-flex; align-items: center; gap: 9px;  font-family: "Limelight", Georgia, serif; font-size: 24px; color: #ffe9a8; text-decoration: none; text-shadow: 0 0 10px rgba(255,200,100,.45); }
 .play { display: inline-block; background: var(--red); color: #fff; font-weight: 700; text-decoration: none; padding: 8px 16px; border-radius: 999px; box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); white-space: nowrap; }
 .play.big { padding: 11px 22px; font-size: 16px; }
 main { max-width: 760px; margin: 0 auto; padding: 18px 20px 40px; }
@@ -80,3 +81,11 @@ html, body { overflow-x: clip; }
   table.chart td a { padding: 7px 0; }
   table.chart.he td a { font-size: 9px; padding: 6px 0; }
 }
+.pcards { display: inline-flex; gap: 4px; flex-wrap: wrap; vertical-align: middle; }
+.pc { display: inline-block; min-width: 34px; text-align: center; padding: 3px 5px; border-radius: 5px; background: #fffdf6; color: #1b1b1b; border: 1px solid #cfc6b0; font: 700 15px Georgia, serif; }
+.pc.r { color: #c62828; }
+.pc.held { box-shadow: 0 0 0 2px #d4a944; background: #fff4cf; }
+ul.cols { columns: 2; column-gap: 28px; } @media (max-width: 560px) { ul.cols { columns: 1; } }
+ul.pex { list-style: none; padding: 0; } ul.pex li { line-height: 2.1; }
+table.vp-list th:nth-child(2), table.vp-list td:nth-child(2) { text-align: left; } table.vp-list td:first-child { width: 28px; color: #7b7365; }
+@media (max-width: 560px) { table.odds.pt th, table.odds.pt td { padding: 7px 4px; font-size: 13px; } }

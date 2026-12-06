@@ -31,7 +31,8 @@ button { font: inherit; cursor: pointer; }
   display: flex; align-items: center; gap: 12px; padding: 8px 16px;
   background: rgba(0, 0, 0, 0.35); border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
-.brand { font-weight: 700; letter-spacing: 0.3px; }
+.brand { font-weight: 700; letter-spacing: 0.3px; display: inline-flex; align-items: center; gap: 7px; }
+.brand-mark { width: 22px; height: 22px; flex: none; }
 .stats { display: flex; gap: 14px; margin-left: auto; font-size: 14px; color: var(--muted); }
 .stats b { color: var(--ink); }
 nav { display: flex; gap: 6px; }

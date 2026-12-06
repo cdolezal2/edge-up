@@ -1,10 +1,15 @@
 {
   "name": "Edge Up: Casino Strategy Trainer",
   "short_name": "Edge Up",
-  "description": "Practice blackjack, card counting and every table game with live odds.",
+  "description": "Practice blackjack, card counting, video poker and every table game with live odds.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#08502a",
   "theme_color": "#0b5d2e",
-  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "img/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "img/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "img/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
 }

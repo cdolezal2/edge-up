@@ -71,6 +71,15 @@
     '<h3>Patterns and roads</h3><p>Casinos post the results of past hands, and some players chase streaks. Every hand is dealt fresh from the shoe, and past results don\'t change the odds of the next one.</p>' +
     '<h3>Table manners</h3><p>At big tables players may squeeze and flip the cards. At most mini-baccarat tables the dealer does everything, and you just place your chips in the right box before the deal.</p>');
 
+  C.setGuide('videopoker', '<h2>How video poker works</h2>' +
+    '<p>Video poker is five-card draw against a machine. There\'s no dealer to beat: the machine pays according to the hand you finish with, using the pay table printed on the glass. This one is <b>Jacks or Better</b>, the classic game.</p>' +
+    '<h3>A hand</h3><p>Pick a coin size and bet 1 to 5 coins. Press <b>Deal</b> for five cards. Tap the cards you want to keep (they light up <b>Held</b>), then press <b>Draw</b>. Every card you didn\'t hold is replaced, once, and the machine pays your final hand.</p>' +
+    '<h3>What pays</h3><p>A pair of jacks, queens, kings or aces gets your bet back. Two pair pays 2 for 1, three of a kind 3, a straight 4, then the flush and full house, which change from machine to machine, up to 4,000 coins for a royal flush on a 5-coin bet.</p>' +
+    '<h3>Read the pay table first</h3><p>The full house and flush pays name the machine. A 9/6 machine pays 9 for a full house and 6 for a flush and returns 99.54% with perfect play. An 8/5 machine looks identical and returns 97.30%. Compare machines at the table to see all four.</p>' +
+    '<h3>Always bet 5 coins</h3><p>The royal flush pays 250 per coin on 1 to 4 coins but 800 per coin on 5. Skipping that costs about 1.2% on every bet. If 5 coins is too much, use a smaller coin.</p>' +
+    '<h3>Your decision</h3><p>The skill is in what you hold. The coach checks all 32 ways to hold your hand against every possible draw and shows you the best one. Strategy at the table gives you the simple list that gets within a few hundredths of a percent of perfect.</p>' +
+    '<h3>Keys</h3><p>On a keyboard, 1 to 5 hold cards and Enter deals or draws.</p>');
+
   // Players who already saw the old craps guide shouldn't get it again.
   if (C.load('crSeenHow', false)) { var seen = C.load('seenGuides', {}); seen.craps = 1; C.save('seenGuides', seen); }
 

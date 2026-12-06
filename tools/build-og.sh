@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.." || exit 1
 CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 PROFILE="${TMPDIR:-/tmp}/edgeup-og-chrome"
 mkdir -p img/og
-for key in site playbook blackjack counting craps roulette baccarat threecard holdem sidebets daily; do
+for key in site playbook blackjack counting craps roulette baccarat threecard holdem sidebets daily videopoker; do
   "$CHROME" --headless=new --disable-gpu --hide-scrollbars --user-data-dir="$PROFILE" \
     --window-size=1200,630 --virtual-time-budget=4000 \
     --screenshot="$PROFILE-$key.png" "file://$PWD/tools/og-card.html#$key" >/dev/null 2>&1

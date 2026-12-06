@@ -24,7 +24,7 @@ const urls = [];
 // ---------- page template ----------
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function textOnly(s) { return String(s).replace(/<[^>]+>/g, ''); }
-const OG_BY_DIR = { blackjack: 'blackjack', craps: 'craps', roulette: 'roulette', holdem: 'holdem', 'side-bets': 'sidebets', threecard: 'threecard', baccarat: 'baccarat' };
+const OG_BY_DIR = { blackjack: 'blackjack', craps: 'craps', roulette: 'roulette', holdem: 'holdem', 'side-bets': 'sidebets', threecard: 'threecard', baccarat: 'baccarat', videopoker: 'videopoker' };
 const OG_BY_KICKER = { 'Start here': 'site', 'Card counting': 'counting', 'Best bets': 'playbook', Blackjack: 'blackjack', 'Side bets': 'sidebets', Craps: 'craps', Baccarat: 'baccarat', 'Three Card Poker': 'threecard', Roulette: 'roulette' };
 function ogKey(o) { const dir = o.path.split('/')[0]; return OG_BY_DIR[dir] || OG_BY_KICKER[o.kicker] || 'playbook'; }
 function page(o) {
@@ -57,7 +57,9 @@ function page(o) {
 <meta name="twitter:title" content="${esc(o.title)}">
 <meta name="twitter:description" content="${esc(o.desc)}">
 <meta name="twitter:image" content="${SITE}/img/og/${ogKey(o)}.jpg">
+<link rel="icon" href="${up}../favicon.ico" sizes="48x48">
 <link rel="icon" href="${up}../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="${up}../img/icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&display=swap">
@@ -66,7 +68,7 @@ function page(o) {
 ${faq}${o.article ? '<script type="application/ld+json">' + JSON.stringify({ '@context': 'https://schema.org', '@type': 'Article', headline: textOnly(o.h1), description: o.desc, author: { '@type': 'Organization', name: 'Edge Up' }, publisher: { '@type': 'Organization', name: 'Edge Up' }, datePublished: o.date, dateModified: o.date, mainEntityOfPage: url }) + '</script>' : ''}
 </head>
 <body>
-<header class="site"><a class="brand" href="${up}../index.html#lobby">Edge Up</a><nav class="site-nav"><a href="${up}index.html">Playbook</a><a href="${up}index.html#reference">Odds tables</a><a href="${up}../index.html#feedback">Feedback</a><a class="play" href="${up}../index.html${o.app || '#lobby'}">Play free</a></nav></header>
+<header class="site"><a class="brand" href="${up}../index.html#lobby"><img class="brand-mark" src="${up}../icon.svg" alt="" width="26" height="26">Edge Up</a><nav class="site-nav"><a href="${up}index.html">Playbook</a><a href="${up}index.html#reference">Odds tables</a><a href="${up}../index.html#feedback">Feedback</a><a class="play" href="${up}../index.html${o.app || '#lobby'}">Play free</a></nav></header>
 <main${o.article ? ' class="prose"' : ''}>
 ${o.noCrumbs ? '' : `<nav class="crumbs">${crumbs.map(c => `<a href="${c[1]}">${esc(c[0])}</a>`).join(' <span>/</span> ')}</nav>`}
 ${o.kicker ? `<p class="post-kicker">${esc(o.kicker)}</p>` : ''}<h1>${o.h1}</h1>${o.minutes ? `<p class="post-meta">${o.minutes} minute read</p>` : ''}
@@ -478,6 +480,7 @@ ${groups.map(g => `<h2>${esc(g[0])}</h2><div class="posts">${g[1].map(a => `<a h
 <a href="craps/index.html"><b>Craps bets</b><span>All ${CRAPS.length} bets ranked from best to worst.</span></a>
 <a href="roulette/index.html"><b>Roulette bets</b><span>Every bet, its payout, and why the wheel matters more.</span></a>
 <a href="threecard/index.html"><b>Three Card Poker</b><span>Hand odds, the Q-6-4 play-or-fold line, and every Pair Plus pay table.</span></a>
+<a href="videopoker/index.html"><b>Video poker</b><span>Jacks or Better pay tables, the strategy list, and every hold worked out exactly.</span></a>
 <a href="baccarat/index.html"><b>Baccarat</b><span>Exact 8-deck odds for Banker, Player and Tie, plus the third-card rules chart.</span></a>
 <a href="holdem/index.html"><b>Hold'em starting hands</b><span>All 169 starting hands with their odds.</span></a>
 </div>`,
@@ -490,6 +493,7 @@ fs.copyFileSync(path.join(__dirname, 'learn.css'), path.join(OUT, 'learn.css'));
 hub();
 articlePages();
 const EXTRA = require('./tables-extra.js')({ page, esc, pctS });
+require('./vp-pages.js')({ page, esc, pctS });
 console.log('Three Card:', JSON.stringify(EXTRA.tc), 'Baccarat:', JSON.stringify(EXTRA.bac));
 HANDS.forEach(h => UPS.forEach(u => bjPage(h, u)));
 bjIndex();

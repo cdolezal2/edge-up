@@ -37,7 +37,7 @@
 
   // ---------- question screens ----------
   function header(m) {
-    var game = m.game === 'holdem' ? 'Texas Hold\'em' : m.game === 'threecard' ? 'Three Card Poker' : 'Blackjack';
+    var game = m.game === 'holdem' ? 'Texas Hold\'em' : m.game === 'threecard' ? 'Three Card Poker' : m.game === 'videopoker' ? 'Video Poker' : 'Blackjack';
     return '<div class="drill-head"><span>' + game + '</span><span>Spot ' + (pos + 1) + ' of ' + queue.length + '</span>' + (m.misses > 1 ? '<span>Missed ' + m.misses + ' times</span>' : '') + '</div>';
   }
   function question(m) {
@@ -55,6 +55,15 @@
         '<p class="hint">Your ' + Explain.handName(ctx.st) + ' vs. dealer ' + Explain.upName(ctx.up) + '. Rules: dealer ' + (d.rules.h17 ? 'hits' : 'stands on') + ' soft 17' + (d.rules.surrender ? ', surrender allowed' : '') + '.</p>';
       var order = ['hit', 'stand', 'double', 'split', 'surrender'];
       buttons = order.filter(function (id) { return moveById(ctx, id); }).map(function (id) { return [id, moveById(ctx, id).label]; });
+    } else if (m.game === 'videopoker') {
+      html += '<h2>What do you hold?</h2><p class="hint">' + VPE.TABLES[d.table].name + ', ' + d.coins + ' coin' + (d.coins > 1 ? 's' : '') + '. Tap the cards to keep, then check.</p>' +
+        '<div class="vp-mini vp-pick">' + d.hand.map(function (c, i) { return '<button class="vp-mini-c" data-i="' + i + '">' + C.cardHtml(c, { cls: 'sm' }) + '<small></small></button>'; }).join('') + '</div>';
+      C.openModal(html, '<button class="btn primary" id="drillCheck">Check my hold</button><button class="link" id="drillSkip">Skip</button>');
+      var held = 0;
+      $('modalBody').querySelectorAll('.vp-pick .vp-mini-c').forEach(function (b) { b.onclick = function () { var i = +b.dataset.i; held ^= 1 << i; b.classList.toggle('on', !!(held & (1 << i))); b.querySelector('small').textContent = held & (1 << i) ? 'Hold' : ''; }; });
+      $('drillCheck').onclick = function () { answer(m, held); };
+      $('drillSkip').onclick = next;
+      return;
     } else if (m.game === 'threecard') {
       html += '<h2>Play or fold?</h2>' +
         '<div class="drill-table"><div><small>Your cards</small><div class="hand">' + heCards(d.hand) + '</div></div></div>' +
@@ -82,6 +91,7 @@
       var ctx = bjCtx(d), mv = moveById(ctx, ans);
       return { right: mv.ev >= ctx.analysis.best.ev - 1e-9, ctx: ctx, move: mv, orig: moveById(ctx, m.chosen) };
     }
+    if (m.game === 'videopoker') { var list = VPE.analyze(d.hand, d.table, d.coins), mine = VPE.evOf(list, ans); return { right: mine.ev >= list[0].ev - 1e-9 }; }
     if (m.game === 'threecard') { var a = ThreeCard.analyze(d.hand); return { right: (ans === 'play') === a.play || Math.abs(a.evPlay + 1) < 0.003, a: a }; }
     return { right: ans === 'fold' ? d.eq < d.need + 0.03 : d.eq >= d.need - 0.03 };
   }
@@ -109,11 +119,12 @@
       tally.right++;
       C.markMistake(m.id, true);
       html += '<h2 class="good-h">' + pick(NICE) + '</h2>';
-      var was = m.game === 'threecard' ? m.chosen : m.game === 'holdem' ? (m.chosen === 'fold' ? 'fold' : 'call') : m.game === 'blackjack' && d.kind === 'move' ? g.orig && g.orig.label.toLowerCase() : 'take it';
+      var was = m.game === 'videopoker' ? VPE.label(d.hand.filter(function (c, i) { return m.chosen & (1 << i); })).toLowerCase() : m.game === 'threecard' ? m.chosen : m.game === 'holdem' ? (m.chosen === 'fold' ? 'fold' : 'call') : m.game === 'blackjack' && d.kind === 'move' ? g.orig && g.orig.label.toLowerCase() : 'take it';
       html += '<h3>Why ' + (was || 'your first answer') + ' was off last time</h3>';
       if (d.kind === 'ins' || d.kind === 'even') html += insuranceText(d, ans);
       else if (m.game === 'blackjack') html += g.orig ? asSection(Explain.whyMove(g.ctx, g.orig)).replace(/^<h3>[\s\S]*?<\/h3>/, '') : '<p>' + Explain.reason(g.ctx) + '</p>';
       else if (m.game === 'threecard') html += threecardText(d, g);
+      else if (m.game === 'videopoker') html += VideoPoker.whyHtml(d.hand, m.chosen, d.table, d.coins, d.denom).replace(/^<h2[\s\S]*?<\/h2>/, '');
       else html += holdemText(d, ans, true);
     } else {
       C.markMistake(m.id, false);
@@ -121,6 +132,7 @@
       if (d.kind === 'ins' || d.kind === 'even') html += insuranceText(d, ans);
       else if (m.game === 'blackjack') html += asSection(Explain.whyMove(g.ctx, g.move));
       else if (m.game === 'threecard') html += threecardText(d, g);
+      else if (m.game === 'videopoker') html += asSection(VideoPoker.whyHtml(d.hand, ans, d.table, d.coins, d.denom));
       else html += holdemText(d, ans, false);
       html += '<p class="hint">This spot stays in your practice pile. You\'ll see it again.</p>';
     }

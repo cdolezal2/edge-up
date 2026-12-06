@@ -10,10 +10,11 @@
 
   // ---------- shared count math (also used by the blackjack table) ----------
   function tag(c) { var r = c >> 2; return r <= 4 ? 1 : r <= 7 ? 0 : -1; } // card ints: 2-6 +1, 7-9 0, 10-A -1
+  function koTag(c) { var r = c >> 2; return r <= 5 ? 1 : r <= 7 ? 0 : -1; } // KO: 7 is +1 too, so a deck adds up to +4
   function tagV(v) { return v >= 2 && v <= 6 ? 1 : v >= 7 && v <= 9 ? 0 : -1; } // blackjack values (A = 1)
   function signed(n) { return n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0'; }
-  var RAMP = [1, 1, 2, 4, 6, 8];
-  function units(tc) { return tc <= 1 ? 1 : RAMP[Math.min(5, tc)]; }
+  // Bet ramp, 1 to 8 units: 2 units at +2, then 2 more per point. Works for half steps too (+2.5 is 3 units).
+  function units(tc) { return Math.max(1, Math.min(8, Math.round(2 * (tc - 1)))); }
   // Each point of true count is worth about 0.5% to the player (Hi-Lo, shoe games).
   function edgeAt(tc, houseEdge) { return -houseEdge + 0.005 * tc; }
   function trueCount(rc, decks) { return Math.trunc(rc / Math.max(0.5, decks)); }
@@ -45,7 +46,7 @@
   }
 
   // ---------- progress ----------
-  var DEF = { run: { tries: 0, right: 0, hist: [] }, tc: { tries: 0, right: 0, recent: [] }, idx: { tries: 0, right: 0, recent: [], by: {} },
+  var DEF = { run: { tries: 0, right: 0, hist: [] }, tc: { tries: 0, right: 0, recent: [], half: 0, leave: 0 }, idx: { tries: 0, right: 0, recent: [], by: {} },
     table: { checks: 0, rcRight: 0, tcRight: 0, recent: [], plays: 0, playsRight: 0, bets: {} }, seenLearn: false };
   var stats = C.load('count', {});
   Object.keys(DEF).forEach(function (k) {
@@ -63,10 +64,13 @@
       ['20 cards at medium speed or faster', function () { return stats.run.hist.some(function (h) { return h.ok && h.n >= 20 && h.sp >= 1; }); }],
       ['Deck minus one at medium speed', function () { return stats.run.hist.some(function (h) { return h.ok && h.n === 51 && h.sp >= 1; }); }],
       ['Deck minus one at fast speed', function () { return stats.run.hist.some(function (h) { return h.ok && h.n === 51 && h.sp >= 2; }); }],
+      ['20 cards with the KO count', function () { return stats.run.hist.some(function (h) { return h.ok && h.n >= 20 && h.ko; }); }],
     ],
     tc: [
       ['10 correct true counts', function () { return stats.tc.right >= 10; }],
       ['90% over your last 20', function () { return stats.tc.recent.length >= 20 && rate(stats.tc.recent) >= 0.9; }],
+      ['10 right in half steps', function () { return stats.tc.half >= 10; }],
+      ['Leave 3 times when the count drops to −1', function () { return stats.tc.leave >= 3; }],
     ],
     idx: [
       ['Get every count play right once', function () { return IDX.every(function (e) { return (stats.idx.by[e.name] || [0, 0])[1] > 0; }); }],
@@ -140,20 +144,24 @@
       '<div><h3>True count</h3><p>Divide the running count by the decks left in the shoe. +6 with 3 decks left is a true count of +2.</p></div>' +
       '<div><h3>The payoff</h3><p>Each point of true count is worth about 0.5% to you. Off the top of a 6-deck shoe you\'re about 0.5% to 0.8% behind, so the edge turns your way near +2. Bet more then, and the minimum otherwise.</p></div></div>' +
       '<h3>Honest expectations</h3><p>A skilled counter with a 1-to-8 bet spread earns roughly 0.5% to 1% of everything they bet. That\'s real, but small, and the swings are big. Counting in your head is legal in the US. Casinos can still ask a counter to flat-bet or stop playing blackjack, and using any device at the table is illegal.</p>' +
+      '<h3>Two upgrades once Hi-Lo is easy</h3><div class="cr-cols cr-cols2"><div><h4>Bet in half steps</h4><p>Most counters drop the fraction and bet on whole true counts. Counting in half steps (+2.5, not +2) raises your bet as soon as the edge does. You\'ll practice it in the true count step.</p></div>' +
+      '<div><h4>Leave at −1</h4><p>When the true count falls to −1 or lower, the house edge is at its worst. If you can leave the table (or skip hands), do. Never playing those hands is worth more than a bigger bet spread.</p></div></div>' +
+      '<h3>An easier first count: KO</h3><p>The Knock-Out count tags the 7 as +1 too, so a deck adds up to +4 instead of 0. That means you never divide: start a 6-deck shoe at −20, and bet more once the running count reaches −4. It\'s a little less precise than Hi-Lo, but much easier to keep at a live table. Try it in the running count drill.</p>' +
       '<div class="cr-actions"><button class="btn primary" data-step="run">Start the running count</button></div></div>';
   }
 
   // ---------- 2. running count ----------
   var SPEEDS = [['Slow', 1200], ['Medium', 800], ['Fast', 500], ['Pro', 300]];
   var LENGTHS = [['10 cards', 10], ['20 cards', 20], ['Deck minus one', 51]];
-  var run = { speed: 0, len: 0, per: 1, seq: [], missing: null, phase: 'setup', shown: 0, start: 0, answer: 0, time: 0 };
+  var run = { ko: false, speed: 0, len: 0, per: 1, seq: [], missing: null, phase: 'setup', shown: 0, start: 0, answer: 0, time: 0 };
   function seg(key, label, opts, cur) { return '<div class="cr-seg"><span>' + label + '</span><div>' + opts.map(function (o, i) { return '<button data-' + key + '="' + i + '" class="' + (i === cur ? 'on' : '') + '">' + o[0] + '</button>'; }).join('') + '</div></div>'; }
   function stepper(id, v) { return '<div class="cr-stepper"><button class="btn" data-' + id + '="-1" aria-label="Minus one">−</button><output id="' + id + 'Out">' + signed(v) + '</output><button class="btn" data-' + id + '="1" aria-label="Plus one">+</button></div>'; }
   function runHtml() {
     if (run.phase === 'setup') {
       return '<div class="cr-panel"><h2>Keep the running count</h2><p>Cards flash one at a time. Keep the Hi-Lo count in your head and enter it at the end.</p>' +
-        seg('len', 'Length', LENGTHS, run.len) + seg('speed', 'Speed', SPEEDS, run.speed) + seg('per', 'Cards at once', [['One'], ['Two']], run.per - 1) +
-        (run.len === 2 ? '<p class="cr-tip">One card is held back. A full deck counts to 0, so your final count tells you what the missing card was.</p>' : '') +
+        seg('sys', 'Count', [['Hi-Lo'], ['KO']], run.ko ? 1 : 0) + seg('len', 'Length', LENGTHS, run.len) + seg('speed', 'Speed', SPEEDS, run.speed) + seg('per', 'Cards at once', [['One'], ['Two']], run.per - 1) +
+        (run.ko ? '<p class="cr-tip">KO: 2 to 7 are +1, 8 and 9 are 0, 10 to Ace are −1. Start at 0 here; a full deck ends at +4.</p>' : '') +
+        (run.len === 2 ? '<p class="cr-tip">One card is held back. A full deck counts to ' + (run.ko ? '+4' : '0') + ', so your final count tells you what the missing card was.</p>' : '') +
         '<div class="cr-pad cr-pad-idle"><button class="btn primary big" id="ctRunGo">Deal</button></div></div>';
     }
     if (run.phase === 'flash') {
@@ -165,10 +173,10 @@
     if (run.phase === 'ask') {
       return '<div class="cr-panel"><div class="cr-pad"><h2>What\'s the running count?</h2>' + stepper('rc', run.answer) + '<button class="btn primary big" id="ctRunCheck">Check</button><small class="cr-n key-hint">Arrow keys work too. Enter to check.</small></div></div>';
     }
-    var truth = run.seq.reduce(function (a, c) { return a + tag(c); }, 0), ok = run.answer === truth, rt = 0;
-    var list = run.seq.map(function (c) { rt += tag(c); return '<div class="cr-rv">' + C.cardHtml(c, { cls: 'sm' }) + '<small>' + signed(rt) + '</small></div>'; }).join('');
-    return '<div class="cr-panel"><div class="cr-result ' + (ok ? 'ok' : 'miss') + '"><b>' + signed(truth) + '</b><div><h2>' + (ok ? 'Right on.' : 'You had ' + signed(run.answer) + '.') + '</h2><p>' + run.seq.length + ' cards at ' + SPEEDS[run.speed][0].toLowerCase() + ' speed, ' + (run.time / 1000).toFixed(1) + ' seconds.' +
-      (run.missing !== null ? ' The held-back card was ' + ([6, 12].indexOf(run.missing >> 2) >= 0 ? 'an ' : 'a ') + RNAME[run.missing >> 2] + ', a ' + signed(tag(run.missing)) + ' card, so 51 cards end at ' + signed(-tag(run.missing)) + '.' : '') + '</p></div></div>' +
+    var T = run.ko ? koTag : tag, truth = run.seq.reduce(function (a, c) { return a + T(c); }, 0), ok = run.answer === truth, rt = 0;
+    var list = run.seq.map(function (c) { rt += T(c); return '<div class="cr-rv">' + C.cardHtml(c, { cls: 'sm' }) + '<small>' + signed(rt) + '</small></div>'; }).join('');
+    return '<div class="cr-panel"><div class="cr-result ' + (ok ? 'ok' : 'miss') + '"><b>' + signed(truth) + '</b><div><h2>' + (ok ? 'Right on.' : 'You had ' + signed(run.answer) + '.') + '</h2><p>' + run.seq.length + ' cards' + (run.ko ? ' with KO' : '') + ' at ' + SPEEDS[run.speed][0].toLowerCase() + ' speed, ' + (run.time / 1000).toFixed(1) + ' seconds.' +
+      (run.missing !== null ? ' The held-back card was ' + ([6, 12].indexOf(run.missing >> 2) >= 0 ? 'an ' : 'a ') + RNAME[run.missing >> 2] + ', a ' + signed(T(run.missing)) + ' card, so 51 cards end at ' + signed((run.ko ? 4 : 0) - T(run.missing)) + '.' : '') + '</p></div></div>' +
       '<div class="cr-actions"><button class="btn primary" id="ctRunAgain">Deal again</button><button class="btn" id="ctRunSetup">Change settings</button></div>' +
       '<details class="cr-replay"' + (ok ? '' : ' open') + '><summary>Running count, card by card</summary><div class="cr-rvs">' + list + '</div></details></div>';
   }
@@ -187,35 +195,55 @@
     timer = setTimeout(tick, SPEEDS[run.speed][1]);
   }
   function checkRun() {
-    var truth = run.seq.reduce(function (a, c) { return a + tag(c); }, 0), ok = run.answer === truth;
+    var T = run.ko ? koTag : tag, truth = run.seq.reduce(function (a, c) { return a + T(c); }, 0), ok = run.answer === truth;
     stats.run.tries++; if (ok) stats.run.right++;
-    push(stats.run.hist, { ok: ok, n: run.seq.length, sp: run.speed, ms: run.time, t: Date.now() }, 60);
+    push(stats.run.hist, { ok: ok, n: run.seq.length, sp: run.speed, ms: run.time, t: Date.now(), ko: run.ko }, 60);
     saveStats(); run.phase = 'result'; render();
   }
 
   // ---------- 3. true count and bet sizing ----------
+  // Options: true counts in half steps (+2.5 rather than +2), and leaving the table at −1 or lower.
+  var tcOpt = { half: !!C.load('ctHalf', false), leave: !!C.load('ctLeave', false) };
   var tcq = null;
-  function newTc() { tcq = { rc: C.randInt(27) - 10, decks: (2 + C.randInt(10)) / 2, step: 1, ans: 0, picked: null }; }
-  function tcOk(ans) { var x = tcq.rc / tcq.decks; return [Math.trunc(x), Math.floor(x), Math.round(x)].indexOf(ans) >= 0; }
+  function newTc() {
+    var rc = C.randInt(27) - 10;
+    if (tcOpt.leave && C.randInt(4) === 0) rc = -(2 + C.randInt(8)); // make negative counts show up often enough to practice leaving
+    tcq = { rc: rc, decks: (2 + C.randInt(10)) / 2, step: 1, ans: 0, picked: null, half: tcOpt.half, leave: tcOpt.leave };
+  }
+  function cut(x, half) { return half ? Math.trunc(x * 2) / 2 : Math.trunc(x); } // drop the fraction (toward zero)
+  function tcOk(ans) {
+    var x = tcq.rc / tcq.decks, f = tcq.half ? 2 : 1;
+    return [Math.trunc(x * f) / f, Math.floor(x * f) / f, Math.round(x * f) / f].indexOf(ans) >= 0;
+  }
+  function wantBet(t) { return tcq.leave && t <= -1 ? 0 : units(t); }
   function tray(decks, total) {
     var left = Math.max(0, Math.min(1, decks / total)), played = 1 - left;
     return '<div class="cr-tray" role="img" aria-label="About ' + (Math.round(decks * 2) / 2) + ' decks left of ' + total + '"><div><span style="height:' + (left * 100) + '%"></span><small>Shoe</small></div><div><span class="d" style="height:' + (played * 100) + '%"></span><small>Discards</small></div></div>';
   }
-  function rampTable(tc) {
-    return '<table class="cr-ramp"><tr><th>True count</th><td' + (tc <= 1 ? ' class="on"' : '') + '>+1 or less</td><td' + (tc === 2 ? ' class="on"' : '') + '>+2</td><td' + (tc === 3 ? ' class="on"' : '') + '>+3</td><td' + (tc === 4 ? ' class="on"' : '') + '>+4</td><td' + (tc >= 5 ? ' class="on"' : '') + '>+5 or more</td></tr>' +
-      '<tr><th>Bet</th><td>1 unit</td><td>2</td><td>4</td><td>6</td><td>8</td></tr></table>';
+  function rampTable(tc, half, leave) {
+    var cols = half ? [['+1.5 or less', 1, function (t) { return t <= 1.5; }], ['+2', 2], ['+2.5', 3], ['+3', 4], ['+3.5', 5], ['+4', 6], ['+4.5', 7], ['+5 or more', 8, function (t) { return t >= 5; }]]
+      : [['+1 or less', 1, function (t) { return t <= 1; }], ['+2', 2], ['+3', 4], ['+4', 6], ['+5 or more', 8, function (t) { return t >= 5; }]];
+    if (leave) { cols[0] = [(half ? '−0.5 to +1.5' : '0 to +1'), 1, function (t) { return t > -1 && t <= (half ? 1.5 : 1); }]; cols.unshift(['−1 or less', 'Leave', function (t) { return t <= -1; }]); }
+    var on = function (c) { return c[2] ? c[2](tc) : signed(tc) === c[0]; };
+    return '<div class="cr-ramp-wrap"><table class="cr-ramp"><tr><th>True count</th>' + cols.map(function (c) { return '<td' + (on(c) ? ' class="on"' : '') + '>' + c[0] + '</td>'; }).join('') + '</tr>' +
+      '<tr><th>Bet</th>' + cols.map(function (c, i) { return '<td' + (on(c) ? ' class="on"' : '') + '>' + (typeof c[1] === 'number' ? c[1] + (i === 0 || (leave && i === 1) ? ' unit' : '') : c[1]) + '</td>'; }).join('') + '</tr></table></div>';
   }
   function tcHtml() {
     if (!tcq) newTc();
-    var t = Math.trunc(tcq.rc / tcq.decks);
-    var h = '<div class="cr-panel"><div class="cr-pad cr-tcpad">' + tray(tcq.decks, 6) + '<div class="cr-read"><div><small>Running count</small><b>' + signed(tcq.rc) + '</b></div><div><small>Decks left</small><b>' + tcq.decks + '</b></div></div></div>';
-    if (tcq.step === 1) return h + '<h3>True count?</h3><p class="cr-tip">Divide the running count by the decks left, then drop the fraction.</p>' + stepper('tcv', tcq.ans) + '<div class="cr-actions"><button class="btn primary" id="ctTcCheck">Check</button></div></div>';
+    var t = cut(tcq.rc / tcq.decks, tcq.half);
+    var opts = '<div class="cr-opts">' + seg('half', 'True count in', [['Whole numbers'], ['Half steps']], tcOpt.half ? 1 : 0) + seg('leave', 'At −1 or lower', [['Keep playing'], ['Leave']], tcOpt.leave ? 1 : 0) + '</div>';
+    var h = '<div class="cr-panel">' + opts + '<div class="cr-pad cr-tcpad">' + tray(tcq.decks, 6) + '<div class="cr-read"><div><small>Running count</small><b>' + signed(tcq.rc) + '</b></div><div><small>Decks left</small><b>' + tcq.decks + '</b></div></div></div>';
+    if (tcq.step === 1) return h + '<h3>True count?</h3><p class="cr-tip">Divide the running count by the decks left, then drop the fraction' + (tcq.half ? ' down to the nearest half: 2.8 is +2.5, 2.4 is +2.' : '.') + '</p>' + stepper('tcv', tcq.ans) + '<div class="cr-actions"><button class="btn primary" id="ctTcCheck">Check</button></div></div>';
     var ok = tcOk(tcq.ans);
     h += '<p class="cr-line ' + (ok ? 'ok' : 'miss') + '">' + signed(tcq.rc) + ' ÷ ' + tcq.decks + ' = ' + (tcq.rc / tcq.decks).toFixed(2) + ', a true count of <b>' + signed(t) + '</b>. ' + (ok ? 'Right.' : 'You had ' + signed(tcq.ans) + '.') + '</p>';
-    if (tcq.step === 2) return h + '<h3>How many units do you bet?</h3><div class="cr-units">' + [1, 2, 4, 6, 8].map(function (u) { return '<button class="btn" data-units="' + u + '">' + u + '</button>'; }).join('') + '</div>' + rampTable(t) + '</div>';
-    var want = units(t), okU = tcq.picked === want, edge = edgeAt(t, 0.0079);
-    return h + '<p class="cr-line ' + (okU ? 'ok' : 'miss') + '"><b>' + want + ' unit' + (want > 1 ? 's' : '') + '.</b> ' + (okU ? 'Right.' : 'You picked ' + tcq.picked + '.') + '</p>' + rampTable(t) +
-      '<div class="cr-edge ' + (edge > 0 ? 'up' : 'down') + '"><small>Your edge at this count</small><b>' + (edge > 0 ? '+' : '−') + Math.abs(edge * 100).toFixed(2) + '%</b><span>' + (edge > 0 ? 'The odds favor you, so a bigger bet earns money on average.' : 'The casino still has the edge, so keep the bet at the minimum.') + '</span></div>' +
+    var choices = (tcq.half ? [1, 2, 3, 4, 5, 6, 7, 8] : [1, 2, 4, 6, 8]);
+    if (tcq.step === 2) return h + '<h3>' + (tcq.leave ? 'Bet or leave?' : 'How many units do you bet?') + '</h3><div class="cr-units">' + (tcq.leave ? '<button class="btn" data-units="0">Leave</button>' : '') + choices.map(function (u) { return '<button class="btn" data-units="' + u + '">' + u + '</button>'; }).join('') + '</div>' + rampTable(t, tcq.half, tcq.leave) + '</div>';
+    var want = wantBet(t), okU = tcq.picked === want, edge = edgeAt(t, 0.0079);
+    var wantTxt = want === 0 ? 'Leave the table.' : want + ' unit' + (want > 1 ? 's' : '') + '.';
+    var pickTxt = tcq.picked === 0 ? 'leave' : tcq.picked;
+    return h + '<p class="cr-line ' + (okU ? 'ok' : 'miss') + '"><b>' + wantTxt + '</b> ' + (okU ? 'Right.' : 'You picked ' + pickTxt + '.') + '</p>' + rampTable(t, tcq.half, tcq.leave) +
+      '<div class="cr-edge ' + (edge > 0 ? 'up' : 'down') + '"><small>Your edge at this count</small><b>' + (edge > 0 ? '+' : '−') + Math.abs(edge * 100).toFixed(2) + '%</b><span>' +
+      (want === 0 ? 'The house edge is at its worst. Every hand you skip here is money you don\'t lose.' : edge > 0 ? 'The odds favor you, so a bigger bet earns money on average.' + (tcq.half && t % 1 ? ' Half steps let you raise the bet now instead of waiting for the next whole count.' : '') : 'The casino still has the edge, so keep the bet at the minimum.') + '</span></div>' +
       '<div class="cr-actions"><button class="btn primary" id="ctTcNext">Next</button></div></div>';
   }
 
@@ -253,6 +281,7 @@
   function wire() {
     on('[data-step]', function (b) { clearTimeout(timer); if (run.phase === 'flash') run.phase = 'setup'; step = b.dataset.step; if (step === 'learn') { stats.seenLearn = true; saveStats(); } render(); window.scrollTo(0, 0); });
     on('[data-len]', function (b) { run.len = +b.dataset.len; render(); });
+    on('[data-sys]', function (b) { run.ko = b.dataset.sys === '1'; render(); });
     on('[data-speed]', function (b) { run.speed = +b.dataset.speed; render(); });
     on('[data-per]', function (b) { run.per = +b.dataset.per + 1; render(); });
     on('#ctRunGo', startRun); on('#ctRunAgain', startRun);
@@ -260,9 +289,15 @@
     on('#ctRunSetup', function () { run.phase = 'setup'; render(); });
     on('[data-rc]', function (b) { run.answer += +b.dataset.rc; setOut('rc', run.answer); });
     on('#ctRunCheck', checkRun);
-    on('[data-tcv]', function (b) { tcq.ans += +b.dataset.tcv; setOut('tcv', tcq.ans); });
-    on('#ctTcCheck', function () { var ok = tcOk(tcq.ans); stats.tc.tries++; if (ok) stats.tc.right++; push(stats.tc.recent, ok ? 1 : 0, 20); saveStats(); tcq.step = 2; render(); });
-    on('[data-units]', function (b) { tcq.picked = +b.dataset.units; tcq.step = 3; render(); });
+    on('[data-tcv]', function (b) { tcq.ans += +b.dataset.tcv * (tcq.half ? 0.5 : 1); setOut('tcv', tcq.ans); });
+    on('#ctTcCheck', function () { var ok = tcOk(tcq.ans); stats.tc.tries++; if (ok) { stats.tc.right++; if (tcq.half) stats.tc.half++; } push(stats.tc.recent, ok ? 1 : 0, 20); saveStats(); tcq.step = 2; render(); });
+    on('[data-units]', function (b) {
+      tcq.picked = +b.dataset.units; tcq.step = 3;
+      if (tcq.picked === 0 && wantBet(cut(tcq.rc / tcq.decks, tcq.half)) === 0) { stats.tc.leave++; saveStats(); }
+      render();
+    });
+    on('[data-half]', function (b) { tcOpt.half = b.dataset.half === '1'; C.save('ctHalf', tcOpt.half); newTc(); render(); });
+    on('[data-leave]', function (b) { tcOpt.leave = b.dataset.leave === '1'; C.save('ctLeave', tcOpt.leave); newTc(); render(); });
     on('#ctTcNext', function () { newTc(); render(); });
     on('[data-idx]', function (b) {
       var e = iq.e, ok = b.dataset.idx === (iq.tc >= e.idx ? e.hi : e.lo); iq.ans = b.dataset.idx;

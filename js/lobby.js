@@ -10,6 +10,7 @@
     { id: 'holdem', name: 'Texas Hold\'em', blurb: 'Play against other players, not the house. Learn pot odds and when the math says call.', edge: function () { return 'No house edge. The casino takes a rake from each pot.'; }, skill: 'Highest', decisions: true },
     { id: 'threecard', name: 'Three Card Poker', blurb: 'Your three cards against the dealer\'s. One decision per hand: play or fold. Learn the line that splits them.', edge: function () { return 'House edge 3.37% on the ante with best play'; }, skill: 'One decision', decisions: true },
     { id: 'baccarat', name: 'Baccarat', blurb: 'Bet on Player, Banker or Tie, then the cards play themselves. The bet you pick is the whole game.', edge: function () { return 'House edge 1.06% on Banker'; }, skill: 'Bet choice', decisions: false },
+    { id: 'videopoker', name: 'Video Poker', isNew: true, blurb: 'Jacks or Better: five cards, one draw. Hold the right cards on the right machine and the house edge drops under half a percent.', edge: function () { return 'House edge 0.46% on a 9/6 machine with perfect play'; }, skill: 'Every hand', decisions: true },
   ];
   function bjEdge() { try { return -new BJ.Engine(Object.assign({ h17: true, das: true, surrender: false, decks: 6 }, C.load('bjrules', {}))).gameEV(); } catch (e) { return 0.0069; } }
 
@@ -52,6 +53,13 @@
     '<g transform="rotate(8 66 48)"><rect x="48" y="14" width="40" height="58" rx="5" class="em-card"/><text x="54" y="31" class="em-red em-sm">9</text><text x="62" y="56" class="em-red">♥</text></g>' +
     '<g transform="translate(100 30)"><circle r="11" class="em-bead-b"/><text y="4.5" text-anchor="middle" class="em-bead">B</text></g>' +
     '<g transform="translate(100 58)"><circle r="11" class="em-bead-p"/><text y="4.5" text-anchor="middle" class="em-bead">P</text></g></svg>';
+  // A video poker screen: five cards with two held, under a lit pay line.
+  EMBLEM.videopoker = '<svg viewBox="0 0 120 90" aria-hidden="true"><rect x="6" y="10" width="108" height="70" rx="8" class="em-screen"/><rect x="14" y="17" width="92" height="9" rx="2" class="em-payline"/>' +
+    [0, 1, 2, 3, 4].map(function (i) {
+      var x = 15 + i * 18.5, held = i === 1 || i === 2, r = ['5', 'K', 'K', '9', '2'][i], red = i === 2 || i === 4;
+      return '<rect x="' + x + '" y="' + (held ? 32 : 36) + '" width="16" height="23" rx="2.5" class="em-card"/><text x="' + (x + 3) + '" y="' + (held ? 44 : 48) + '" class="' + (red ? 'em-red' : 'em-ink') + ' em-xs">' + r + '</text>' +
+        (held ? '<rect x="' + (x - 0.5) + '" y="61" width="17" height="7" rx="1.5" class="em-held"/>' : '');
+    }).join('') + '</svg>';
   var PLACARD = {
     blackjack: function () { return ['House edge', (bjEdge() * 100).toFixed(2) + '%', 'with perfect play']; },
     craps: function () { return ['House edge', '0–16.7%', 'by the bet you pick']; },
@@ -59,6 +67,7 @@
     holdem: function () { return ['No house edge', '10% rake', 'capped at $5 a pot']; },
     threecard: function () { return ['House edge', '3.37%', 'on the ante, best play']; },
     baccarat: function () { return ['House edge', '1.06%', 'betting Banker']; },
+    videopoker: function () { return ['House edge', '0.46%', '9/6 machine, best play']; },
   };
 
   // ---------- lobby ----------
@@ -69,7 +78,7 @@
       var t = (s.games[g.id] || {}).teach, k = (s.games[g.id] || {}).casino;
       var played = (t ? t.rounds : 0) + (k ? k.rounds : 0), pl = PLACARD[g.id]();
       return '<a class="table-door" href="#' + g.id + '" data-game="' + g.id + '">' +
-        '<div class="td-felt">' + EMBLEM[g.id] + '</div>' +
+        '<div class="td-felt">' + EMBLEM[g.id] + (g.isNew ? '<span class="td-new">New</span>' : '') + '</div>' +
         '<div class="td-body"><h2>' + g.name + '</h2><p>' + g.blurb + '</p></div>' +
         '<div class="td-foot"><div class="placard"><small>' + pl[0] + '</small><b>' + pl[1] + '</b><small>' + pl[2] + '</small></div>' +
         '<div class="td-meta">' + (played ? played + ' rounds played' : 'Not played yet') + '<span class="td-go">Take a seat</span></div></div></a>';
@@ -79,13 +88,13 @@
       '<section class="marquee"><div class="bulbs top">' + bulbs(24) + '</div>' +
         '<h1>Edge Up</h1><p class="marquee-sub">Know the odds. Shrink the edge. Then play.</p>' +
         '<div class="bulbs bottom">' + bulbs(24) + '</div></section>' +
-      '<p class="lobby-intro">Six tables, play money, one bankroll that follows you around the floor. With the <b>coach on</b>, you see the live odds and the best move. Turn it <b>off</b> to play like a real casino and see how you\'d really do.</p>' +
+      '<p class="lobby-intro">Seven games, play money, one bankroll that follows you around the floor. With the <b>coach on</b>, you see the live odds and the best move. Turn it <b>off</b> to play like a real casino and see how you\'d really do.</p>' +
       dailyBanner() +
       '<section class="floor">' + cards + '</section>' +
       '<section class="club-row">' + clubCard() +
         '<div class="practice"><h2>Learn from your mistakes</h2>' +
           (open ? '<p>You have <b>' + open + '</b> spot' + (open > 1 ? 's' : '') + ' where the math disagreed with you. Replay them, shuffled, and see if you\'d play them differently now.</p><button class="btn primary" data-drill="">Practice ' + open + ' spot' + (open > 1 ? 's' : '') + '</button>'
-            : '<p>' + (learned ? 'Your practice pile is empty. You\'ve turned ' + learned + ' mistake' + (learned > 1 ? 's' : '') + ' into lessons.' : 'Every blackjack, Hold\'em or Three Card Poker decision the math disagrees with lands here, so you can try it again later.') + '</p>') +
+            : '<p>' + (learned ? 'Your practice pile is empty. You\'ve turned ' + learned + ' mistake' + (learned > 1 ? 's' : '') + ' into lessons.' : 'Every blackjack, Hold\'em, Three Card Poker or video poker decision the math disagrees with lands here, so you can try it again later.') + '</p>') +
           '<p class="fair-link">Wondering if it\'s rigged? <button class="link" id="lobbyFair">See the fairness check</button></p></div>' +
       '</section>' +
       '<section class="ct-strip"><div><h2>Card counting trainer</h2><p>Learn the Hi-Lo count the way pros practice it: running count, true count, bet sizing and the plays that change with the count.</p></div>' +
@@ -123,6 +132,7 @@
     blackjack: { acc: 0.95, par: 0.464, parText: 'Perfect play wins about 46% of hands that don\'t push.', skill: 'decisions right' },
     holdem: { acc: 0.85, skill: 'calls and folds right' },
     threecard: { acc: 0.95, skill: 'play or fold right' },
+    videopoker: { acc: 0.95, skill: 'holds right' },
     craps: { edge: 0.015, par: 0.493, parText: 'The pass line wins 49.3% of the time.', skill: 'edge on your bets' },
     roulette: { edge: 0.053, par: 0.474, parText: 'Red or black wins 47.4% on a double-zero wheel.', skill: 'edge on your bets' },
     baccarat: { edge: 0.0125, par: 0.507, parText: 'Banker wins 50.7% of hands that don\'t tie.', skill: 'edge on your bets' },
@@ -143,7 +153,7 @@
     var isReady = n >= NEED && skillOk;
     var state = isReady ? 'ready' : n === 0 ? 'new' : n < NEED ? 'play' : 'work';
     var status = isReady ? 'Casino ready' : n === 0 ? 'Not started' : n < NEED ? (NEED - n) + ' more hands' : 'Keep practicing';
-    return { game: game, name: { holdem: 'Hold\'em', threecard: 'Three Card' }[game] || GAMES.filter(function (g) { return g.id === game; })[0].name, n: n, won: won, decided: decided, ready: isReady, state: state, status: status, skillOk: skillOk, skillTxt: skillTxt, par: R.par, parText: R.parText };
+    return { game: game, name: { holdem: 'Hold\'em', threecard: 'Three Card', videopoker: 'Video Poker' }[game] || GAMES.filter(function (g) { return g.id === game; })[0].name, n: n, won: won, decided: decided, ready: isReady, state: state, status: status, skillOk: skillOk, skillTxt: skillTxt, par: R.par, parText: R.parText };
   }
   function readyGrid(list, light) {
     return '<div class="ready-grid' + (light ? ' light' : '') + '">' + list.map(function (r) {
@@ -169,7 +179,7 @@
       h += netByGame() + costTable();
       h += '<h3>Bankroll over time</h3>' + chart(s.log);
       h += '<h3>Ready for the casino?</h3>' + readinessStrip().replace('ready-strip', 'ready-strip light') +
-        '<p class="legend">Readiness counts only play with the coach off, where you get no hints. A table turns green after 100 hands played well: the right decisions in blackjack, Hold\'em and Three Card Poker, and low-edge bets in craps, roulette and baccarat. Winning more than half your hands isn\'t the test, because in house games even perfect play usually wins a bit less than half. Hands won counts hands that didn\'t push.</p>';
+        '<p class="legend">Readiness counts only play with the coach off, where you get no hints. A table turns green after 100 hands played well: the right decisions in blackjack, Hold\'em, Three Card Poker and video poker, and low-edge bets in craps, roulette and baccarat. Winning more than half your hands isn\'t the test, because in house games even perfect play usually wins a bit less than half. Hands won counts hands that didn\'t push.</p>';
     } else {
       var g = GAMES.filter(function (x) { return x.id === statsTab; })[0];
       h += '<table class="stat-table"><thead><tr><th></th><th>Coach on</th><th>Coach off</th></tr></thead><tbody>' + rows(statsTab, g).join('') + '</tbody></table>';
@@ -220,6 +230,9 @@
       fairRow('Banker won', bc.banker || 0, bc.hands || 0, 0.458597) +
       fairRow('Player won', bc.player || 0, bc.hands || 0, 0.446247) +
       fairRow('Tie', bc.tie || 0, bc.hands || 0, 0.095156) + '</tbody></table>';
+    var vp = f.videopoker || {};
+    h += '<h3>Video poker</h3>' + head.replace('What happened', 'First five cards') +
+      fairRow('Dealt a paying hand (jacks or better)', vp.dealtPay || 0, vp.hands || 0, window.VideoPoker ? VideoPoker.DEALT_PAY : 0.206275) + '</tbody></table>';
     h += '<p class="legend">The range is a 95% interval: the band 19 of 20 honest sessions of this length fall inside. Rows marked "Too few yet" need more hands before the comparison means much.</p>' +
       '<p><button class="link danger" id="btnResetFair">Reset fairness counts</button></p>';
     return h;
@@ -232,9 +245,9 @@
   }
   // ---------- what your play costs ----------
   // Expected cost = house edge on the bets you chose + what wrong decisions gave up. Luck is everything else.
-  var PER_HOUR = { blackjack: 70, craps: 100, roulette: 40, holdem: 30, threecard: 60, baccarat: 70 };
-  var UNIT = { blackjack: 'hands', craps: 'rolls', roulette: 'spins', holdem: 'hands', threecard: 'hands', baccarat: 'hands' };
-  var BEST = { blackjack: null, craps: [0.0141, 'the Pass line (lower still with odds)'], roulette: [0.027, 'any bet on a single-zero wheel'], holdem: null, threecard: [0.0337, 'the ante alone'], baccarat: [0.0106, 'Banker'] };
+  var PER_HOUR = { blackjack: 70, craps: 100, roulette: 40, holdem: 30, threecard: 60, baccarat: 70, videopoker: 600 };
+  var UNIT = { blackjack: 'hands', craps: 'rolls', roulette: 'spins', holdem: 'hands', threecard: 'hands', baccarat: 'hands', videopoker: 'hands' };
+  var BEST = { blackjack: null, craps: [0.0141, 'the Pass line (lower still with odds)'], roulette: [0.027, 'any bet on a single-zero wheel'], holdem: null, threecard: [0.0337, 'the ante alone'], baccarat: [0.0106, 'Banker'], videopoker: [0.0046, 'a 9/6 machine with 5 coins'] };
   function cost(game, x) { // x = { rounds, wagered, edgeMoney, mistakeCost }
     var w = x.wagered || 0; if (!w) return null;
     var edge = (x.edgeMoney || 0) / w, mis = (x.mistakeCost || 0) / w, best = BEST[game];
@@ -318,7 +331,7 @@
       out.push(r(id === 'holdem' ? 'Call/fold decisions right' : 'Correct decisions', function (b) { return b.decisions ? b.correct + ' of ' + b.decisions + ' (' + Math.round(100 * b.correct / b.decisions) + '%)' : '–'; }));
       out.push(r('Last 100 decisions', function (b) { return b.recent && b.recent.length ? Math.round(100 * b.recent.reduce(function (a, x) { return a + x; }, 0) / b.recent.length) + '%' : '–'; }));
     }
-    if (id === 'roulette' || id === 'craps' || id === 'threecard' || id === 'baccarat') out.push(r('Average house edge on your bets', function (b) { return b.wagered ? (100 * b.edgeMoney / b.wagered).toFixed(2) + '%' : '–'; }));
+    if (id === 'roulette' || id === 'craps' || id === 'threecard' || id === 'baccarat' || id === 'videopoker') out.push(r('Average house edge on your bets', function (b) { return b.wagered ? (100 * b.edgeMoney / b.wagered).toFixed(2) + '%' : '–'; }));
     if (g.decisions) out.push(r('Cost of mistakes', function (b) { return b.mistakeCost ? money(b.mistakeCost) + (b.wagered ? ' <small class="muted">' + pctTxt(b.mistakeCost / b.wagered) + '</small>' : '') : '–'; }));
     if (id === 'holdem') out.push(r('Rake paid to the casino', function (b) { return money(b.rake || 0); }));
     return out;
@@ -426,7 +439,7 @@
   var HELP = '<h2>How Edge Up works</h2>' +
     '<p>Pick a table from the lobby. Your bankroll goes with you from table to table. If you run out, you can reset it, and your stats remember how often that happened.</p>' +
     '<h3>The coach</h3><p>With the <b>coach on</b>, you see live odds, the best move, and explanations when you slip up. Turn it <b>off</b> to play like a real casino and see how you\'d really do. Stats are kept separately for each, and readiness is based on coach-off play only.</p>' +
-    '<h3>Where the numbers come from</h3><p>Every number is calculated, not copied. Blackjack odds come from an exact analysis of a 6-deck shoe. Roulette and craps odds are exact probabilities for the bets on the table. Hold\'em odds are simulated thousands of times per decision. Three Card Poker checks your hand against all 18,424 dealer hands it could face, and baccarat uses the exact 8-deck results.</p>' +
+    '<h3>Where the numbers come from</h3><p>Every number is calculated, not copied. Blackjack odds come from an exact analysis of a 6-deck shoe. Roulette and craps odds are exact probabilities for the bets on the table. Hold\'em odds are simulated thousands of times per decision. Three Card Poker checks your hand against all 18,424 dealer hands it could face, baccarat uses the exact 8-deck results, and video poker scores all 32 ways to hold your hand against every possible draw.</p>' +
     '<h3>The house edge</h3><p>The house edge is the share of each bet the casino keeps over time. It\'s shown on every table and compared on the lobby. No strategy removes it, except in poker, where you play other people and the casino takes a rake.</p>' +
     '<h3>Feedback</h3><p>Ideas, bugs or a game you want to see? Email <a href="mailto:feedback@edge-up.com">feedback@edge-up.com</a>.</p>' +
     '<p class="legend">For learning and entertainment only. No real money. If gambling stops being fun, call 1-800-GAMBLER.</p><p class="legend">© ' + new Date().getFullYear() + ' Edge Up. All rights reserved. <a href="playbook/privacy.html">Privacy policy</a></p>';

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Edge Up: Free Casino Strategy Trainer for Blackjack, Card Counting and Craps</title>
-<meta name="description" content="Get an edge at the casino. Practice blackjack basic strategy, card counting, craps, roulette, baccarat, Three Card Poker and Hold'em with live odds and a coach. Free, play money.">
+<meta name="description" content="Get an edge at the casino. Practice blackjack basic strategy, card counting, video poker, craps, roulette, baccarat, Three Card Poker and Hold'em with live odds and a coach. Free, play money.">
 <link rel="canonical" href="https://edge-up.com/">
 <meta property="og:title" content="Edge Up: Free Casino Strategy Trainer">
 <meta property="og:description" content="Practice blackjack, card counting and every table game with live odds before you play for real.">
@@ -19,20 +19,22 @@
 <meta name="twitter:title" content="Edge Up: Free Casino Strategy Trainer">
 <meta name="twitter:description" content="Practice blackjack, card counting and every table game with live odds before you play for real.">
 <meta name="twitter:image" content="https://edge-up.com/img/og/site.jpg">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Edge Up","applicationCategory":"GameApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Casino strategy trainer: blackjack basic strategy, Hi-Lo card counting, craps, roulette, baccarat, Three Card Poker and Texas Hold'em with live odds."}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Edge Up","applicationCategory":"GameApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Casino strategy trainer: blackjack basic strategy, Hi-Lo card counting, Jacks or Better video poker, craps, roulette, baccarat, Three Card Poker and Texas Hold'em with live odds."}</script>
 <meta name="theme-color" content="#0b5d2e">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&display=swap">
-<link rel="stylesheet" href="css/style.css?v=36">
-<link rel="stylesheet" href="css/games.css?v=36">
+<link rel="stylesheet" href="css/style.css?v=38">
+<link rel="stylesheet" href="css/games.css?v=38">
 </head>
 <body>
 <header class="topbar">
   <button class="icon-btn" id="btnLobby" onclick="location.hash='#lobby'" hidden>Lobby</button>
-  <a class="brand" href="#lobby">Edge Up</a>
+  <a class="brand" href="#lobby"><img class="brand-mark" src="icon.svg" alt="" width="22" height="22">Edge Up</a>
   <div class="mode-wrap">
     <button class="coach-switch" id="coachSwitch" role="switch" aria-checked="true">
       <span class="cs-label">Coach</span><span class="cs-track"><span class="cs-knob"></span></span><span class="cs-state">On</span>
@@ -287,6 +289,39 @@
   </footer>
 </section>
 
+<!-- ===================== VIDEO POKER ===================== -->
+<section class="view game" id="view-videopoker" hidden>
+  <div class="subbar">
+    <span class="game-name">Video Poker</span>
+    <span class="edge-pill" id="vpEdge"></span>
+    <span class="spacer"></span>
+    <div class="subbar-btns">
+      <button class="icon-btn" data-guide="videopoker">How to play</button>
+      <button class="icon-btn" data-drill="videopoker">Practice mistakes</button>
+      <button class="icon-btn" id="vpStrategy">Strategy</button>
+      <button class="icon-btn" id="vpMachines">Compare machines</button>
+      <label class="mini-select">Machine <select id="vpTable"></select></label>
+    </div>
+  </div>
+  <main class="table vp-table">
+    <div class="vp-machine">
+      <table class="vp-pays" id="vpPays" aria-label="Pay table, in coins"></table>
+      <div class="vp-screen">
+        <div class="vp-hand" id="vpHand"></div>
+        <div class="vp-msg" id="vpMsg" aria-live="polite"></div>
+      </div>
+    </div>
+    <section class="coach" id="vpCoach" hidden></section>
+  </main>
+  <footer class="controls">
+    <div class="bet-row">
+      <div class="chips vp-denoms" id="vpDenoms" aria-label="Coin size"></div>
+      <div class="bet-amount"><b id="vpCoinsN">5</b> coins <span class="vp-eq">=</span> <b id="vpBetAmt">$5</b></div>
+      <div class="vp-act"><button class="link" id="vpBetOne">Bet one</button><button class="link" id="vpBetMax">Bet max</button><button class="btn primary" id="vpDeal">Deal</button></div>
+    </div>
+  </footer>
+</section>
+
 <!-- ===================== THE DAILY ===================== -->
 <section class="view daily-view" id="view-daily" hidden>
   <main class="dy-room" id="dyRoom"></main>
@@ -305,22 +340,24 @@
   <form method="dialog"><button class="btn">Got it</button></form>
 </dialog>
 
-<script src="js/core.js?v=36"></script>
-<script src="js/engine.js?v=36"></script>
-<script src="js/explain.js?v=36"></script>
-<script src="js/app.js?v=36"></script>
-<script src="js/roulette.js?v=36"></script>
-<script src="js/craps.js?v=36"></script>
-<script src="js/poker-eval.js?v=36"></script>
-<script src="js/holdem.js?v=36"></script>
-<script src="js/threecard.js?v=36"></script>
-<script src="js/baccarat.js?v=36"></script>
-<script src="js/daily.js?v=36"></script>
-<script src="js/counting.js?v=36"></script>
-<script src="js/sidebets.js?v=36"></script>
-<script src="js/guides.js?v=36"></script>
-<script src="js/drills.js?v=36"></script>
-<script src="js/lobby.js?v=36"></script>
+<script src="js/core.js?v=38"></script>
+<script src="js/engine.js?v=38"></script>
+<script src="js/explain.js?v=38"></script>
+<script src="js/app.js?v=38"></script>
+<script src="js/roulette.js?v=38"></script>
+<script src="js/craps.js?v=38"></script>
+<script src="js/poker-eval.js?v=38"></script>
+<script src="js/holdem.js?v=38"></script>
+<script src="js/threecard.js?v=38"></script>
+<script src="js/baccarat.js?v=38"></script>
+<script src="js/vp-engine.js?v=38"></script>
+<script src="js/videopoker.js?v=38"></script>
+<script src="js/daily.js?v=38"></script>
+<script src="js/counting.js?v=38"></script>
+<script src="js/sidebets.js?v=38"></script>
+<script src="js/guides.js?v=38"></script>
+<script src="js/drills.js?v=38"></script>
+<script src="js/lobby.js?v=38"></script>
 <script>Core.init();</script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "bebd609c9a054d3ebefaa47c9a593c19"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
