@@ -178,7 +178,7 @@ ol.ranks li { margin-bottom: 4px; }
 .drill-head { display: flex; gap: 14px; font-size: 13px; color: #6f6b60; margin: -4px 0 6px; }
 .drill-head span:first-child { font-weight: 700; color: #0f6b3a; margin-right: auto; }
 .drill-table { display: flex; flex-wrap: wrap; gap: 18px 28px; background: radial-gradient(ellipse at 50% 30%, #17844a, #0b5530); border-radius: 12px; padding: 14px 18px; margin: 10px 0 12px; }
-.drill-table small { display: block; color: #cfe6d6; font-size: 12px; margin-bottom: 6px; }
+.drill-table > div > small { display: block; color: #cfe6d6; font-size: 12px; margin-bottom: 6px; }
 .drill-table .hand { display: flex; gap: 6px; min-height: 0; }
 #modalFoot [data-ans] { min-width: 96px; }
 
@@ -767,3 +767,28 @@ button.vp-mini-c { background: none; border: 0; padding: 0; font: inherit; } .vp
 .cr-ramp-wrap { overflow-x: auto; max-width: 100%; }
 @media (max-width: 900px) { .cr-cols.cr-cols2 { grid-template-columns: 1fr; } }
 .cr-ramp-wrap .cr-ramp { max-width: 680px; } .cr-ramp td { white-space: nowrap; }
+
+/* ---------- practice your mistakes (full screen) ---------- */
+.pr-room { max-width: 820px; }
+.pr-paper { background: #fbfaf6; color: #1b1b1b; border-radius: 16px; padding: 20px 24px 22px; box-shadow: 0 14px 30px rgba(0,0,0,.35); }
+.pr-paper h2 { font-size: 22px; margin: 4px 0 10px; }
+.pr-paper p, .pr-paper li { font-size: 15px; line-height: 1.55; }
+.pr-paper .hint { color: #555; }
+.pr-paper .drill-table .hand .card + .card { margin-left: 0; }
+.pr-paper .drill-table .card.sm { --card-w: 56px; --card-h: 78px; width: 56px; height: 78px; }
+.pr-paper .drill-table .card.sm .corner { font-size: 15px; } .pr-paper .drill-table .card.sm .corner small { font-size: 12px; } .pr-paper .drill-table .card.sm .pip { font-size: 26px; }
+.pr-paper .drill-table .card.sm.face .pip { inset: 8px 6px 8px 18px; }
+.pr-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
+.pr-actions .btn { min-width: 110px; }
+.pr-actions .link { color: #0f6b3a; font-weight: 600; margin-left: auto; }
+.pr-fixed { font-weight: 600; color: #1e7d44; } .pr-fixed.miss { color: #8a6d00; }
+.pr-sec { border-radius: 12px; padding: 4px 16px 10px; margin: 14px 0 0; border-left: 5px solid; }
+.pr-sec.bad { background: #fbeceb; border-color: #c0453d; } .pr-sec.good { background: #e8f3ec; border-color: #2e9d5b; }
+.pr-sec h3 { margin: 12px 0 6px; font-size: 16px; }
+.pr-sec .odds { background: rgba(255,255,255,.75); }
+.pr-paper .moves th { color: #6f6b60; } .pr-paper .moves td { border-top-color: #e2ddd0; }
+.pr-paper .moves tr.best td { color: #1e7d44; } .pr-paper .moves tr.mine td { color: #a8322d; }
+.pr-paper .vp-pick .vp-mini-c .card.sm { --card-w: 52px; --card-h: 73px; width: 52px; height: 73px; }
+.pr-paper .vp-pick .vp-mini-c[disabled] { cursor: default; }
+.pr-back { text-align: center; margin: 16px 0 0; } .pr-back a { color: #f1d17a; font-weight: 600; }
+@media (max-width: 560px) { .pr-paper { padding: 16px 14px 18px; } .pr-paper h2 { font-size: 19px; } .pr-actions .btn { flex: 1 1 40%; min-width: 0; } .pr-actions .link { margin: 4px auto 0; } .pr-paper .vp-pick { gap: 4px; } .pr-paper .vp-pick .vp-mini-c .card.sm { --card-w: 50px; width: 50px; height: 70px; } }

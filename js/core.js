@@ -164,7 +164,9 @@
       history.replaceState(null, '', '#' + current); return;
     }
     if (current && games[current] && games[current].leave) games[current].leave();
-    var ended = current !== name ? endSession() : null;
+    // Stepping out to practice mistakes and back to the same table keeps the table's session going.
+    var keep = name === 'practice' || (current === 'practice' && session && session.game === name);
+    var ended = current !== name && !keep ? endSession() : null;
     document.querySelectorAll('.view').forEach(function (v) { v.hidden = v.id !== 'view-' + name; });
     current = name;
     $('btnLobby').hidden = name === 'lobby';

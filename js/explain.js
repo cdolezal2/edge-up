@@ -89,5 +89,5 @@
     return html;
   }
 
-  root.Explain = { reason: reason, whyMove: whyMove, pct: pct, upName: upName, handName: handName, oddsBlock: oddsBlock };
+  root.Explain = { reason: reason, whyMove: whyMove, bustNote: bustNote, isClose: isClose, pct: pct, upName: upName, handName: handName, oddsBlock: oddsBlock };
 })(this);
