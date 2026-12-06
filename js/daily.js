@@ -186,7 +186,7 @@
   }
   function tier(score) { return score === SPOTS ? 'Perfect. The math couldn\'t have played it better.' : score >= 8 ? 'Sharp. A real table would barely notice.' : score >= 6 ? 'Solid. A couple of spots to look at below.' : 'Tough deal today. The review below is where the learning is.'; }
   function share(rec) {
-    return 'The Daily No. ' + dayNumber(key) + ': ' + rec.score + '/' + SPOTS + '\n' + rec.res.map(function (r) { return r ? '■' : '□'; }).join('') + '\nGave up ' + rec.cost.toFixed(2) + ' bets';
+    return 'The Daily No. ' + dayNumber(key) + ': ' + rec.score + '/' + SPOTS + '\n' + rec.res.map(function (r) { return r ? '■' : '□'; }).join('') + '\nGave up ' + rec.cost.toFixed(2) + ' bets\nPlay today\'s: https://edge-up.com/daily/';
   }
   function results(rec) {
     var rows = spots.map(function (s, i) {

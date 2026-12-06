@@ -59,6 +59,7 @@
     baccarat: ['Baccarat odds', 'Banker, Player and Tie, worked out exactly for 8 decks.', 'baccarat'],
     threecard: ['Three Card Poker', 'Play Q-6-4 or better. The full odds, hand by hand.', 'three'],
     holdem: ['Hold\'em starting hands', 'All 169 starting hands with their odds.', 'holdem'],
+    daily: ['The Daily', 'Ten casino decisions a day. Same deal for everyone. How many can you get right?', 'daily'],
     sidebets: ['Side bets, exposed', 'The big payouts on the felt, and what they really cost.', 'side'],
   };
   function card(rank, suit, red, x, y, rot) {
@@ -79,6 +80,7 @@
       '<div class="bead" style="left:90px;top:262px;background:#b2352e">B</div><div class="bead" style="left:190px;top:262px;background:#2b5ea8">P</div></div>',
     three: '<div style="position:relative;width:380px;height:320px">' + card('Q', '♥', true, 0, 50, -12) + card('6', '♠', false, 105, 30, 0) + card('4', '♦', true, 210, 50, 12) + '</div>',
     holdem: '<div style="position:relative;width:360px;height:320px">' + card('A', '♥', true, 40, 40, -9) + card('A', '♠', false, 160, 30, 8) + '</div>',
+    daily: '<div><div style="display:grid;grid-template-columns:repeat(5,52px);gap:12px">' + [1,1,1,0,1,1,0,1,1,1].map(function (ok) { return '<span style="width:52px;height:52px;border-radius:10px;background:' + (ok ? '#3fae6a' : '#c0453d') + ';box-shadow:0 6px 14px rgba(0,0,0,.35)"></span>'; }).join('') + '</div><div style="margin-top:22px;text-align:center;font:700 64px Georgia,serif;color:#ffe9a8">8/10</div></div>',
     side: '<div style="text-align:center"><div class="big">24.71%</div><p style="margin-top:8px;font-size:30px;color:#e8dcb8">house edge on Lucky Ladies</p></div>',
   };
   var key = (location.hash || '#site').slice(1), s = SECTIONS[key] || SECTIONS.site;

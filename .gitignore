@@ -7,3 +7,6 @@ BACKLOG.md
 .claude/
 .DS_Store
 node_modules/
+design/
+research_notes/
+reports/
