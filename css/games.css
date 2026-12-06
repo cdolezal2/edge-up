@@ -615,7 +615,9 @@ body.in-count { background: radial-gradient(ellipse at 50% 0%, #26332d 0%, #151c
 @media (max-width: 1000px) { .ready-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* The Playbook link band in the lobby */
-.pb-band { margin: 4px 0 18px; padding: 18px 0 6px; border-top: 1px solid rgba(241,209,122,.3); }
+.pb-band { margin: 4px 0 18px; padding: 18px 0 6px; border-top: 1px solid rgba(241,209,122,.3); display: grid; grid-template-columns: 1fr auto; align-items: baseline; }
+.pb-band .pb-links { grid-column: 1 / -1; grid-row: 2; }
+.pb-band .pb-all { grid-column: 2; grid-row: 1; }
 .pb-head { display: flex; align-items: baseline; gap: 6px 14px; flex-wrap: wrap; }
 .pb-head h2 { font-family: "Limelight", Georgia, serif; font-weight: 400; font-size: 22px; color: #f1d17a; margin: 0; }
 .pb-head p { margin: 0; font-size: 14px; color: var(--muted); }
@@ -625,7 +627,16 @@ body.in-count { background: radial-gradient(ellipse at 50% 0%, #26332d 0%, #151c
 .pb-links a:hover { border-color: #f1d17a; color: #ffe9a8; }
 .pb-links a:focus-visible { outline: 2px solid #f1d17a; outline-offset: 2px; }
 .fb-text textarea { width: 100%; margin-top: 6px; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid #cfc9b8; resize: vertical; }
-.pb-top { text-decoration: none; } @media (max-width: 640px) { .pb-top { display: none; } }
+.pb-top { text-decoration: none; }
+@media (max-width: 560px) {
+  .pb-band { display: block; padding-top: 20px; }
+  .pb-head { display: block; }
+  .pb-head h2 { font-size: 24px; }
+  .pb-head p { margin-top: 4px; }
+  .pb-links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .pb-links a { display: flex; align-items: center; min-height: 48px; padding: 8px 12px; border-radius: 10px; font-size: 13.5px; line-height: 1.25; }
+  .pb-all { display: block; margin: 12px 0 0; padding: 11px; text-align: center; text-decoration: none; border-radius: 10px; border: 1px solid rgba(241,209,122,.55); background: rgba(0,0,0,.18); }
+} @media (max-width: 640px) { .pb-top { display: none; } }
 
 .feedback-line { text-align: center; font-size: 14px; color: var(--ink); margin: 22px 0 0; }
 .feedback-line a, .feedback-line .link { color: #ffe9a8; font-weight: 700; }
@@ -792,3 +803,27 @@ button.vp-mini-c { background: none; border: 0; padding: 0; font: inherit; } .vp
 .pr-paper .vp-pick .vp-mini-c[disabled] { cursor: default; }
 .pr-back { text-align: center; margin: 16px 0 0; } .pr-back a { color: #f1d17a; font-weight: 600; }
 @media (max-width: 560px) { .pr-paper { padding: 16px 14px 18px; } .pr-paper h2 { font-size: 19px; } .pr-actions .btn { flex: 1 1 40%; min-width: 0; } .pr-actions .link { margin: 4px auto 0; } .pr-paper .vp-pick { gap: 4px; } .pr-paper .vp-pick .vp-mini-c .card.sm { --card-w: 50px; width: 50px; height: 70px; } }
+
+/* Lobby cards: a thin black edge so they stand off the felt */
+.table-door, .ct-strip, .club-row > * { border: 1.5px solid #000; }
+
+/* Coach switch inside each coach panel, right where the advice is */
+.coach > .coach-switch.mini { float: right; margin: -2px -4px 6px 10px; padding: 3px 8px 3px 10px; font-size: 12px; gap: 6px; }
+.coach > .coach-switch.mini .cs-track { width: 30px; height: 18px; }
+.coach > .coach-switch.mini .cs-knob { width: 14px; height: 14px; }
+.coach > .coach-switch.mini.on .cs-knob { transform: translateX(12px); }
+
+/* Phones: two tidy rows. Row 1: [Lobby] brand .. coach. Row 2: bankroll .. Stats Settings Help. */
+@media (max-width: 560px) {
+  .topbar { padding: 8px 12px; gap: 8px; row-gap: 8px; }
+  .topbar .mode-wrap { margin-left: auto; }
+  .topbar .coach-switch:not(.mini) { padding: 3px 8px 3px 10px; gap: 6px; }
+  .topbar .stats { order: 5; flex: 1 1 auto; margin-left: 0; min-width: 0; white-space: nowrap; }
+  .topbar nav { order: 6; margin-left: auto; gap: 5px; }
+  .topbar nav .icon-btn { padding: 5px 9px; }
+  .topbar::after { content: ""; order: 4; flex-basis: 100%; height: 0; margin-top: -8px; }
+  .topbar .stats .at-word { display: none; }
+}
+@media (max-width: 359px) {
+  #btnLobby:not([hidden]) + .brand { font-size: 0; gap: 0; }
+}

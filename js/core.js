@@ -142,7 +142,7 @@
     $('atTable').hidden = !wallet.atTable;
     $('atTable').innerHTML = '+ ' + money(wallet.atTable) + '<span class="at-word"> at table</span>';
     var sw = $('coachSwitch'), on = prefs.mode === 'teach';
-    if (sw) { sw.classList.toggle('on', on); sw.setAttribute('aria-checked', on); sw.querySelector('.cs-state').textContent = on ? 'On' : 'Off'; }
+    document.querySelectorAll('.coach-switch').forEach(function (sw) { sw.classList.toggle('on', on); sw.setAttribute('aria-checked', on); sw.querySelector('.cs-state').textContent = on ? 'On' : 'Off'; });
     document.body.classList.toggle('casino-mode', prefs.mode === 'casino');
   }
 
@@ -367,7 +367,7 @@
       function applyPending() {
         if (pendingMode && !root.Core.busy()) { var m = pendingMode; pendingMode = null; clearInterval(pendingTimer); pendingTimer = null; setPref('mode', m); paintPending(); }
       }
-      function paintPending() { var sw = $('coachSwitch'); if (sw) sw.classList.toggle('pending', !!pendingMode); }
+      function paintPending() { document.querySelectorAll('.coach-switch').forEach(function (sw) { sw.classList.toggle('pending', !!pendingMode); }); }
       $('coachSwitch').onclick = function () {
         var want = (pendingMode || prefs.mode) === 'teach' ? 'casino' : 'teach';
         if (want === prefs.mode) { pendingMode = null; clearInterval(pendingTimer); pendingTimer = null; paintPending(); return; } // undo a queued change
@@ -376,6 +376,21 @@
         toast('Coach turns ' + (want === 'teach' ? 'on' : 'off') + ' when this hand ends.', '', 2200);
         if (!pendingTimer) pendingTimer = setInterval(applyPending, 250);
       };
+      // A copy of the switch sits in every coach panel, right where the advice is, so it is easy to turn off.
+      function addMini(panel) {
+        if (panel.querySelector(':scope > .coach-switch')) return;
+        var b = document.createElement('button');
+        b.className = 'coach-switch mini' + ($('coachSwitch').classList.contains('on') ? ' on' : '') + (pendingMode ? ' pending' : '');
+        b.type = 'button'; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', prefs.mode === 'teach');
+        b.setAttribute('aria-label', 'Coach');
+        b.innerHTML = '<span class="cs-label">Coach</span><span class="cs-track"><span class="cs-knob"></span></span><span class="cs-state">' + (prefs.mode === 'teach' ? 'On' : 'Off') + '</span>';
+        b.onclick = function (e) { e.stopPropagation(); $('coachSwitch').click(); };
+        panel.insertBefore(b, panel.firstChild);
+      }
+      document.querySelectorAll('section.coach').forEach(function (panel) {
+        addMini(panel);
+        new MutationObserver(function () { addMini(panel); }).observe(panel, { childList: true });
+      });
       var info = $('modeInfo');
       if (info) info.onclick = function (e) { e.stopPropagation(); info.parentNode.classList.toggle('show-tip'); };
       document.addEventListener('click', function () { var w = document.querySelector('.mode-wrap.show-tip'); if (w) w.classList.remove('show-tip'); });
