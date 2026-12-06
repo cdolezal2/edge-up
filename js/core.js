@@ -353,7 +353,7 @@
     register: register, route: route, renderTop: renderTop, chipRack: chipRack,
     chipStack: chipStack, flyChip: flyChip, chipClassFor: chipClassFor,
     random: random, randInt: randInt, shuffle: shuffle, tally: tally, fairness: fairness, resetFair: resetFair,
-    addMistake: addMistake, openMistakes: openMistakes, markMistake: markMistake, learnedCount: learnedCount,
+    addMistake: addMistake, openMistakes: openMistakes, allMistakes: function () { return mistakes.slice(); }, markMistake: markMistake, learnedCount: learnedCount,
     setGuide: setGuide, showGuide: showGuide, firstVisitGuide: firstVisitGuide,
     exportData: exportData, importData: importData,
     current: function () { return current; },

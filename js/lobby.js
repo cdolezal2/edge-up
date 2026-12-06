@@ -83,7 +83,7 @@
         '<div class="td-foot"><div class="placard"><small>' + pl[0] + '</small><b>' + pl[1] + '</b><small>' + pl[2] + '</small></div>' +
         '<div class="td-meta">' + (played ? played + ' rounds played' : 'Not played yet') + '<span class="td-go">Take a seat</span></div></div></a>';
     }).join('');
-    var open = C.openMistakes().length, learned = C.learnedCount();
+    var open = C.openMistakes().length, learned = C.learnedCount(), slips = slipsHtml();
     $('lobby').innerHTML =
       '<section class="marquee"><div class="bulbs top">' + bulbs(24) + '</div>' +
         '<h1>Edge Up</h1><p class="marquee-sub">Know the odds. Shrink the edge. Then play.</p>' +
@@ -92,8 +92,8 @@
       dailyBanner() +
       '<section class="floor">' + cards + '</section>' +
       '<section class="club-row">' + clubCard() +
-        '<div class="practice"><h2>Learn from your mistakes</h2>' +
-          (open ? '<p>You have <b>' + open + '</b> spot' + (open > 1 ? 's' : '') + ' where the math disagreed with you. Replay them, shuffled, and see if you\'d play them differently now.</p><button class="btn primary" data-drill="">Practice ' + open + ' spot' + (open > 1 ? 's' : '') + '</button>'
+        '<div class="practice"><h2>Learn from your mistakes</h2>' + slips +
+          (open ? '<p>' + (slips ? '<b>' + open + '</b> spot' + (open > 1 ? 's' : '') + ' waiting to replay, shuffled.' : 'You have <b>' + open + '</b> spot' + (open > 1 ? 's' : '') + ' where the math disagreed with you. Replay them, shuffled, and see if you\'d play them differently now.') + '</p><button class="btn primary" data-drill="">Practice ' + open + ' spot' + (open > 1 ? 's' : '') + '</button>'
             : '<p>' + (learned ? 'Your practice pile is empty. You\'ve turned ' + learned + ' mistake' + (learned > 1 ? 's' : '') + ' into lessons.' : 'Every blackjack, Hold\'em, Three Card Poker or video poker decision the math disagrees with lands here, so you can try it again later.') + '</p>') +
           '<p class="fair-link">Wondering if it\'s rigged? <button class="link" id="lobbyFair">See the fairness check</button></p></div>' +
       '</section>' +
@@ -117,6 +117,44 @@
     return '<a class="daily-banner" href="#daily"><div class="db-title"><span>The Daily</span><b>No. ' + d.number + '</b></div><p>' + msg + '</p>' +
       '<div class="db-side"><span class="db-streak"><b>' + d.streak + '</b> day streak</span><span class="btn primary">' + (d.done ? 'See results' : d.started ? 'Keep going' : 'Play today\'s') + '</span></div></a>';
   }
+  // Your most common slips, grouped into patterns (weighted by how often you repeated them).
+  var MOVE_ING = { hit: 'Hitting', stand: 'Standing on', double: 'Doubling', split: 'Splitting', surrender: 'Surrendering' };
+  var MOVE_TO = { hit: 'hit', stand: 'stand', double: 'double', split: 'split', surrender: 'surrender' };
+  function bjKind(cards) {
+    var v = cards.map(function (r) { return r === 'A' ? 1 : /^[JQK]$/.test(r) ? 10 : +r; });
+    if (v.length === 2 && v[0] === v[1]) return 'pairs';
+    var t = v.reduce(function (a, b) { return a + b; }, 0);
+    return v.indexOf(1) >= 0 && t + 10 <= 21 ? 'soft hands' : 'hard hands';
+  }
+  function slipName(m) {
+    var d = m.data || {};
+    if (d.kind === 'ins') return 'Taking insurance';
+    if (d.kind === 'even') return 'Taking even money';
+    if (m.game === 'blackjack' && d.cards && MOVE_ING[m.chosen] && MOVE_TO[m.best]) return MOVE_ING[m.chosen] + ' ' + bjKind(d.cards) + ' you should ' + MOVE_TO[m.best];
+    if (m.game === 'threecard') return m.best === 'play' ? 'Folding Three Card Poker hands worth playing' : 'Playing Three Card Poker hands you should fold';
+    if (m.game === 'holdem') return m.best === 'call' ? 'Folding in Hold\'em when the pot odds say call' : 'Calling in Hold\'em without the odds';
+    if (m.game === 'videopoker' && d.hand && root.VPE && root.VideoPoker) {
+      var k = VPE.kind(d.hand.filter(function (c, i) { return m.best & (1 << i); }));
+      var name = VideoPoker.KIND[k];
+      if (k === 'none') return 'Video poker: keeping cards instead of drawing five';
+      if (name && k !== 'other') return 'Video poker: not holding ' + (/^([0-9]|Two|One)/.test(name) ? '' : 'a ') + name.replace(/ \(.*\)$/, '').replace(/^\w/, function (c) { return c.toLowerCase(); });
+    }
+    return null;
+  }
+  function slipsHtml() {
+    var tally = {}, last = {}, list = [];
+    C.allMistakes().forEach(function (m) {
+      var n = slipName(m); if (!n) return;
+      if (!tally[n]) { tally[n] = 0; last[n] = 0; list.push(n); }
+      tally[n] += m.misses || 1; last[n] = Math.max(last[n], m.t || 0);
+    });
+    if (!list.length) return '';
+    list.sort(function (a, b) { return tally[b] - tally[a] || last[b] - last[a]; });
+    return '<div class="slips"><h3>Where you slip most</h3><ul>' + list.slice(0, 3).map(function (n) {
+      return '<li><span>' + n + '</span><b>' + tally[n] + '×</b></li>';
+    }).join('') + '</ul></div>';
+  }
+
   function clubCard() {
     var tot = { teach: agg('teach'), casino: agg('casino') }, list = GAMES.map(function (g) { return readiness(g.id); });
     var ready = list.filter(function (r) { return r.ready; }).length;

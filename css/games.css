@@ -256,6 +256,13 @@ ol.ranks li { margin-bottom: 4px; }
 .practice { background: var(--ivory); color: #2a241a; border-radius: 16px; padding: 18px 20px; box-shadow: 0 10px 24px rgba(0,0,0,.22); display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .practice h2 { margin: 0 0 4px; font-size: 20px; color: #14110b; }
 .practice p { margin: 0 0 10px; font-size: 14px; line-height: 1.5; color: #4d463a; }
+.practice .slips { align-self: stretch; margin: 2px 0 12px; }
+.practice .slips h3 { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: #7b7365; }
+.practice .slips ul { list-style: none; margin: 0; padding: 0; }
+.practice .slips li { display: flex; align-items: baseline; gap: 10px; padding: 6px 0; border-top: 1px solid rgba(42,36,26,.12); font-size: 14px; line-height: 1.35; color: #2a241a; }
+.practice .slips li:last-child { border-bottom: 1px solid rgba(42,36,26,.12); }
+.practice .slips li span { flex: 1; }
+.practice .slips li b { color: #a8322a; font-variant-numeric: tabular-nums; }
 .practice .fair-link { margin: auto 0 0; padding-top: 10px; font-size: 13px; color: #7b7365; }
 .practice .link { color: #0f6b3a; font-weight: 700; }
 
