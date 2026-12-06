@@ -97,15 +97,17 @@
             : '<p>' + (learned ? 'Your practice pile is empty. You\'ve turned ' + learned + ' mistake' + (learned > 1 ? 's' : '') + ' into lessons.' : 'Every blackjack, Hold\'em, Three Card Poker or video poker decision the math disagrees with lands here, so you can try it again later.') + '</p>') +
           '<p class="fair-link">Wondering if it\'s rigged? <button class="link" id="lobbyFair">See the fairness check</button></p></div>' +
       '</section>' +
-      '<section class="ct-strip"><div><h2>Card counting trainer</h2><p>Learn the Hi-Lo count the way pros practice it: running count, true count, bet sizing and the plays that change with the count.</p></div>' +
+      '<a class="ct-strip" href="#count"><div><h2>Card counting trainer</h2><p>Learn the Hi-Lo count the way pros practice it: running count, true count, bet sizing and the plays that change with the count.</p></div>' +
         '<div class="ct-strip-tags"><span><b>+1</b>2 to 6</span><span><b>0</b>7 to 9</span><span><b>−1</b>10 to A</span></div>' +
-        '<a class="btn primary" href="#count">Open the trainer</a></section>' +
+        '<span class="btn primary">Open the trainer</span></a>' +
       '<section class="pb-band"><div class="pb-head"><h2>The Playbook</h2><p>The right play for every situation, with the real odds.</p></div>' +
         '<nav class="pb-links">' + [['how-to-get-an-edge-at-the-casino', 'How to get an edge on the house'], ['how-to-count-cards-in-blackjack', 'How to count cards'], ['best-and-worst-casino-bets', 'Best and worst bets'], ['side-bets/index', 'Side bets, exposed'], ['blackjack/index', 'Every blackjack hand'], ['blackjack-insurance', 'Should you take insurance?']].map(function (l) { return '<a href="playbook/' + l[0] + '.html">' + l[1] + '</a>'; }).join('') + '</nav><a class="pb-all" href="playbook/index.html">Browse the Playbook</a></section>' +
       '<p class="feedback-line">Ideas or something broken? <button class="link" id="lobbyFeedback">Submit feedback here</button> or email <a href="mailto:feedback@edge-up.com">feedback@edge-up.com</a>.</p>' +
       '<p class="footnote">For learning and entertainment only. No real money is used or won. If gambling stops being fun, call 1-800-GAMBLER.<br>© ' + new Date().getFullYear() + ' Edge Up. All rights reserved. <a href="playbook/privacy.html">Privacy</a></p>';
     $('lobbyFair').onclick = function () { statsTab = 'fair'; openStats(); };
-    $('lobbyStats').onclick = function () { statsTab = 'all'; openStats(); };
+    var club = $('clubCard');
+    club.onclick = function () { statsTab = 'all'; openStats(); };
+    club.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); club.onclick(); } };
     $('lobbyFeedback').onclick = openFeedback;
     if (location.hash === '#feedback') { history.replaceState(null, '', '#lobby'); setTimeout(openFeedback, 50); }
     if (root.Drills) root.Drills.refresh();
@@ -158,9 +160,9 @@
   function clubCard() {
     var tot = { teach: agg('teach'), casino: agg('casino') }, list = GAMES.map(function (g) { return readiness(g.id); });
     var ready = list.filter(function (r) { return r.ready; }).length;
-    return '<div class="club-card"><div class="club-top"><span class="club-name">Players club</span><span class="club-bank">' + money(C.wallet.balance + C.wallet.atTable) + '</span></div>' +
+    return '<div class="club-card" id="clubCard" role="button" tabindex="0" aria-label="Players club: open your full stats"><div class="club-top"><span class="club-name">Players club</span><span class="club-bank">' + money(C.wallet.balance + C.wallet.atTable) + '</span></div>' +
       '<div class="club-q"><b>Ready for a real casino?</b><span>' + ready + ' of ' + GAMES.length + ' tables cleared</span></div>' + readyGrid(list) +
-      '<div class="club-foot"><span>Coach off <b>' + money(tot.casino.net, { plus: true }) + '</b></span><span>' + (tot.teach.rounds + tot.casino.rounds) + ' rounds</span><button class="link" id="lobbyStats">Full stats</button></div></div>';
+      '<div class="club-foot"><span>Coach off <b>' + money(tot.casino.net, { plus: true }) + '</b></span><span>' + (tot.teach.rounds + tot.casino.rounds) + ' rounds</span><span class="btn primary small">Full stats</span></div></div>';
   }
   // A table is "casino ready" after 100 coach-off hands played well. Winning more than half your hands
   // isn't the bar: in house games even perfect play loses a little more often than it wins, so the
