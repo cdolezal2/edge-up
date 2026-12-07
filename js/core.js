@@ -170,7 +170,7 @@
     document.querySelectorAll('.view').forEach(function (v) { v.hidden = v.id !== 'view-' + name; });
     current = name;
     $('btnLobby').hidden = name === 'lobby';
-    if (games[name] && games[name].enter) { if (!session || session.game !== name) startSession(name); games[name].enter(); }
+    if (games[name] && games[name].enter) { if (name !== 'practice' && (!session || session.game !== name)) startSession(name); games[name].enter(); }
     if (name === 'lobby' && root.Lobby) root.Lobby.render();
     if (ended && sessionHook) setTimeout(function () { sessionHook(ended); }, 60);
     window.scrollTo(0, 0);
