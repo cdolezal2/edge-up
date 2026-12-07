@@ -40,7 +40,7 @@
 
   C.setGuide('holdem', '<h2>How Texas Hold\'em works</h2>' +
     '<p>You play against the other players, not the casino. Win chips by having the best hand at the end, or by betting so that everyone else folds.</p>' +
-    '<h3>Blinds</h3><p>Two players post forced bets before the cards are dealt: the small blind and the big blind. They move one seat to the left every hand, following the dealer button.</p>' +
+    '<h3>Blinds</h3><p>Two players post forced bets before the cards are dealt: the small blind and the big blind. They move one seat to the left every hand, following the dealer button, so everyone pays them in turn. The blinds are the only forced bets here. There are no antes: those show up in tournaments and some high-stakes games, not in a regular casino cash game.</p>' +
     '<h3>A hand, street by street</h3><ul>' +
     '<li><b>Preflop</b>: everyone gets two private cards. Betting starts left of the big blind.</li>' +
     '<li><b>Flop</b>: three shared cards go face up in the middle. Another round of betting.</li>' +

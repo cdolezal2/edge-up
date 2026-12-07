@@ -167,6 +167,9 @@
     // Stepping out to practice mistakes and back to the same table keeps the table's session going.
     // A new session (coming in from the lobby) starts at a cleared table: no cards or chips left from last time.
     var keep = name === 'practice' || (current === 'practice' && session && session.game === name);
+    // When a session really ends, the table it belonged to gets to tidy up (Hold'em cashes out your stack).
+    var endingGame = current !== name && !keep && session ? session.game : null;
+    if (endingGame && games[endingGame] && games[endingGame].end) games[endingGame].end();
     var ended = current !== name && !keep ? endSession() : null;
     document.querySelectorAll('.view').forEach(function (v) { v.hidden = v.id !== 'view-' + name; });
     current = name;
