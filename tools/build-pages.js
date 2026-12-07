@@ -153,7 +153,7 @@ function bjPage(hand, up) {
 <p class="small">You hold ${handText}${example}, and the dealer shows ${upWord(up)}. The dealer has already checked for blackjack. Odds are exact for ${RULES_TEXT}.</p>
 <table class="odds"><thead><tr><th>Move</th><th>Win</th><th>Push</th><th>Lose</th></tr></thead><tbody>${rows}</tbody></table>
 <p class="small">With ${upWord(up)} showing, the dealer busts ${pctS(dealerBust)} of the time.</p>
-${ruleNote}
+${hand.kind === 'pair' && Explain.splitMath(ctx) ? `<h2>Two bets or one</h2><p>${Explain.splitMath(ctx)}</p>\n` : ''}${ruleNote}
 <h2>${hand.name} against other upcards</h2><div class="ups">${others}</div>
 <p><a href="index.html">See the full basic strategy chart</a></p>`,
     faq: [[q, ans]],

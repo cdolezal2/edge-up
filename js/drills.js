@@ -120,7 +120,10 @@
       if (d.kind === 'even') return '<p>Playing it out wins 1.5 bets whenever the dealer doesn\'t have blackjack (' + C.pct(1 - p, 1) + ' here) and pushes otherwise. That averages ' + (1.5 * (1 - p)).toFixed(2) + ' bets, more than the 1 bet even money locks in.</p>';
       return '<p>Insurance only breaks even if the dealer has blackjack 33.3% of the time. With the cards you could see, it was ' + C.pct(p, 1) + '. Over time insurance loses about ' + C.pct(1 - 3 * p, 1) + ' of what you put on it, so skipping it keeps that money.</p>';
     }
-    if (m.game === 'blackjack') { var ctx = bjCtx(d); return '<p>' + Explain.reason(ctx) + '</p>'; }
+    if (m.game === 'blackjack') {
+      var ctx = bjCtx(d), sm = (ctx.analysis.best.id === 'split' || m.chosen === 'split') ? Explain.splitMath(ctx) : '';
+      return '<p>' + Explain.reason(ctx) + '</p>' + (sm ? '<p class="split-math">' + sm + '</p>' : '');
+    }
     if (m.game === 'threecard') { var a = ThreeCard.analyze(d.hand); return '<p>' + ThreeCard.verdict(a) + '</p>' + ThreeCard.oddsRows(a) + '<p class="note">The simple rule: play queen-6-4 or better, fold anything lower.</p>'; }
     if (m.game === 'holdem') {
       var callGood = d.eq >= d.need;

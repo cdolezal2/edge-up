@@ -49,6 +49,26 @@
     return '';
   }
 
+  // Splitting means a second bet, so the right comparison is money, not odds per hand:
+  // two split hands together vs. the best way to play the pair as one hand.
+  function splitMath(ctx) {
+    var a = ctx.analysis, sp = null, keep = null;
+    a.moves.forEach(function (m) { if (m.id === 'split') sp = m; else if (!keep || m.ev > keep.ev) keep = m; });
+    if (!sp || !keep || sp.perHand === undefined) return '';
+    function p(x) { var r = Math.round(Math.abs(x) * 100); return r < 1 ? 'less than 1%' : r + '%'; }
+    function v(x) { return ((x >= 0 ? 'wins about ' : 'loses about ') + p(x)).replace('about less than', 'less than'); }
+    function cap(x) { return x.charAt(0).toUpperCase() + x.slice(1); }
+    var per = sp.perHand, two = sp.ev, t = ctx.st.total;
+    var one = { stand: 'standing on your ', hit: 'hitting your ', double: 'doubling on your ', surrender: 'surrendering your ' }[keep.id] + t;
+    if (a.best.id === 'split') {
+      if (per < 0) return 'Each split hand still ' + v(per) + ' of its bet on average, so splitting puts more money on hands that lose. It\'s still right, because the two together lose about ' + p(two) + ' of your original bet, less than the ' + p(keep.ev) + ' you lose ' + one + '. When every option loses, pick the one that loses the least money, not the one with the best odds.';
+      return 'Each split hand ' + v(per) + ' of its bet on average, about ' + p(two) + ' of your original bet for the two. ' + cap(one) + ' ' + v(keep.ev) + '. When a hand is ahead, a second bet on it is worth making.';
+    }
+    if (per < 0 && per > keep.ev) return 'Each split hand does better than ' + one + ' would: it loses about ' + p(per) + ' of its bet instead of ' + p(keep.ev) + '. But splitting means a second bet, and each hand still loses more often than it wins. Two hands losing ' + p(per) + ' each add up to about ' + p(two) + ' of your original bet, more than the ' + p(keep.ev) + ' you lose ' + one + '. Better odds per hand don\'t help when you have to bet twice on a losing hand.';
+    if (per < 0) return 'Each split hand would lose about ' + p(per) + ' of its bet, worse than the ' + p(keep.ev) + ' you lose ' + one + ', and splitting doubles the money on it.';
+    return 'Each split hand would ' + v(per).replace('wins', 'win') + ' of its bet, about ' + p(two) + ' of your original bet for the two. ' + cap(one) + ' ' + v(keep.ev) + ', which is more.';
+  }
+
   function bustNote(ctx, move) {
     var st = ctx.st, t = st.total;
     switch (move.id) {
@@ -85,9 +105,10 @@
       if (isClose(ctx, move)) html += '<p class="close">Close call: these two plays are nearly equal.</p>';
     }
     var note = bustNote(ctx, move);
-    html += (note ? '<p class="note">' + note + '</p>' : '') + '<h3>Why ' + best.label.toLowerCase() + '?</h3><p>' + reason(ctx) + '</p>';
+    var sm = (move.id === 'split' || best.id === 'split') ? splitMath(ctx) : '';
+    html += (note ? '<p class="note">' + note + '</p>' : '') + '<h3>Why ' + best.label.toLowerCase() + '?</h3><p>' + reason(ctx) + '</p>' + (sm ? '<p class="split-math">' + sm + '</p>' : '');
     return html;
   }
 
-  root.Explain = { reason: reason, whyMove: whyMove, bustNote: bustNote, isClose: isClose, pct: pct, upName: upName, handName: handName, oddsBlock: oddsBlock };
+  root.Explain = { reason: reason, whyMove: whyMove, bustNote: bustNote, splitMath: splitMath, isClose: isClose, pct: pct, upName: upName, handName: handName, oddsBlock: oddsBlock };
 })(this);
