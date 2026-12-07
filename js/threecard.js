@@ -246,6 +246,7 @@
   C.register('threecard', {
     enter: function () { visible = true; render(); C.firstVisitGuide('threecard'); },
     leave: function () { visible = false; if (phase === 'bet' && !result && totalBets()) { bets = { ante: 0, pp: 0 }; } },
+    fresh: function () { if (phase !== 'bet') return; you = []; dealer = []; result = null; played = false; bets = { ante: 0, pp: 0 }; last = null; },
     canLeave: function () { return phase === 'bet'; },
     busy: function () { return phase !== 'bet'; },
   });

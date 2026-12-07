@@ -323,6 +323,7 @@
     enter: function () { visible = true; render(); C.firstVisitGuide('roulette'); },
     // Leaving the table returns any chips still on the layout.
     leave: function () { visible = false; if (!spinning && total()) removeAll(); },
+    fresh: function () { if (spinning) return; if (total()) removeAll(); lastBets = null; undo = []; var r = $('rlResult'); if (r) { r.className = 'wheel-ball'; r.textContent = ''; } },
     canLeave: function () { return !spinning; },
     busy: function () { return spinning; },
   });

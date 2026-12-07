@@ -592,6 +592,7 @@
   C.register('blackjack', {
     enter: function () { visible = true; render(); C.firstVisitGuide('blackjack'); },
     leave: function () { visible = false; },
+    fresh: function () { if (phase !== 'bet') return; seats.forEach(function (s) { s.hands = []; }); dealer = { cards: [], hidden: true }; bet = 0; },
     canLeave: function () { return phase === 'bet'; },
     busy: function () { return phase !== 'bet'; },
     houseEdge: houseEdge,

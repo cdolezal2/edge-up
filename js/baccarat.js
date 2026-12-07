@@ -179,6 +179,7 @@
   C.register('baccarat', {
     enter: function () { visible = true; render(); C.firstVisitGuide('baccarat'); },
     leave: function () { visible = false; if (!dealing && totalBets()) clearBets(); },
+    fresh: function () { if (dealing) return; if (totalBets()) clearBets(); P = []; B = []; outcome = null; lastBets = null; undo = []; },
     canLeave: function () { return !dealing; },
     busy: function () { return dealing; },
   });

@@ -165,12 +165,13 @@
     }
     if (current && games[current] && games[current].leave) games[current].leave();
     // Stepping out to practice mistakes and back to the same table keeps the table's session going.
+    // A new session (coming in from the lobby) starts at a cleared table: no cards or chips left from last time.
     var keep = name === 'practice' || (current === 'practice' && session && session.game === name);
     var ended = current !== name && !keep ? endSession() : null;
     document.querySelectorAll('.view').forEach(function (v) { v.hidden = v.id !== 'view-' + name; });
     current = name;
     $('btnLobby').hidden = name === 'lobby';
-    if (games[name] && games[name].enter) { if (name !== 'practice' && (!session || session.game !== name)) startSession(name); games[name].enter(); }
+    if (games[name] && games[name].enter) { if (name !== 'practice' && (!session || session.game !== name)) { startSession(name); if (games[name].fresh) games[name].fresh(); } games[name].enter(); }
     if (name === 'lobby' && root.Lobby) root.Lobby.render();
     if (ended && sessionHook) setTimeout(function () { sessionHook(ended); }, 60);
     window.scrollTo(0, 0);

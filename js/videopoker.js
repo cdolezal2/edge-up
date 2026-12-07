@@ -207,6 +207,7 @@
   C.register('videopoker', {
     enter: function () { visible = true; render(); C.firstVisitGuide('videopoker'); },
     leave: function () { visible = false; },
+    fresh: function () { if (phase !== 'bet') return; hand = []; held = [false, false, false, false, false]; result = null; analysis = null; dealtHand = null; },
     canLeave: function () { return phase === 'bet'; },
     busy: function () { return phase !== 'bet'; },
   });
