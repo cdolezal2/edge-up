@@ -892,3 +892,10 @@ button.vp-mini-c { background: none; border: 0; padding: 0; font: inherit; } .vp
   .he-pot { font-size: 13px; min-height: 26px; }
   .he-button { width: 20px; height: 20px; font-size: 10px; }
 }
+
+/* Your bet sits just above your cards; the dealer button beside it */
+.he-bet.mine { position: absolute; left: 50%; bottom: calc(100% + 6px); top: auto; transform: translateX(-50%); }
+.he-button.mine { position: absolute; left: calc(50% - 58px); bottom: calc(100% + 4px); top: auto; transform: none; }
+.he-add-row { display: flex; align-items: center; gap: 6px; font-size: 18px; font-weight: 700; color: #2a241a; }
+.he-add-row input { width: 140px; padding: 8px 10px; border-radius: 8px; border: 1px solid #cfc9b8; font: inherit; font-size: 17px; }
+@media (max-width: 560px) { .he-button.mine { left: calc(50% - 48px); } }

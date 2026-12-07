@@ -369,12 +369,15 @@
       var pos = i === T.sbI && !handOver ? '<span class="he-pos">SB</span>' : i === T.bbI && !handOver ? '<span class="he-pos">BB</span>' : '';
       var pill = T.thinking === i ? '<span class="he-act thinking"><i></i><i></i><i></i></span>' : s.last ? '<span class="he-act ' + s.kind + (T.flash === i ? ' fresh' : '') + '">' + s.last + '</span>' : '';
       var where = i === 0 ? 'left:' + p.x + '%;bottom:6px' : 'left:' + p.x + '%;top:' + p.y + '%';
-      return '<div class="he-seat' + (s.bot ? '' : ' you') + (s.folded ? ' folded' : '') + (turn ? ' turn' : '') + (s.won > 0 && handOver ? ' winner' : '') + '" id="heSeat' + i + '" style="' + where + '">' +
+      var betHtml = s.bet > 0 && !handOver ? C.chipStack(s.bet, { small: true }) : '';
+      // Your bet and dealer button sit just above your cards, so your hand never covers them.
+      var mineBet = i === 0 ? '<div class="he-bet mine" id="heBet0">' + betHtml + '</div>' + (i === T.button ? '<div class="he-button mine">D</div>' : '') : '';
+      return '<div class="he-seat' + (s.bot ? '' : ' you') + (s.folded ? ' folded' : '') + (turn ? ' turn' : '') + (s.won > 0 && handOver ? ' winner' : '') + '" id="heSeat' + i + '" style="' + where + '">' + mineBet +
         '<div class="he-cards">' + cards + '</div>' +
         '<div class="he-plate"><span class="he-name">' + s.name + pos + '</span><span class="he-stack" id="heStack' + i + '">' + money(s.stack) + '</span></div>' +
         '<div class="he-pill">' + pill + '</div></div>' +
-        '<div class="he-bet" id="heBet' + i + '" style="left:' + p.bx + '%;top:' + p.by + '%">' + (s.bet > 0 && !handOver ? C.chipStack(s.bet, { small: true }) : '') + '</div>' +
-        (i === T.button ? '<div class="he-button" style="left:' + p.dx + '%;top:' + p.dy + '%">D</div>' : '');
+        (i === 0 ? '' : '<div class="he-bet" id="heBet' + i + '" style="left:' + p.bx + '%;top:' + p.by + '%">' + betHtml + '</div>' +
+        (i === T.button ? '<div class="he-button" style="left:' + p.dx + '%;top:' + p.dy + '%">D</div>' : ''));
     }).join('');
     var potAmt = handOver ? 0 : collected();
     html += '<div class="he-center"><div class="he-pot" id="hePot">' + (potAmt > 0 ? '<span id="hePotChips">' + C.chipStack(potAmt, { noAmt: true, max: 12 }) + '</span><b>Pot ' + money(potAmt) + '</b>' : '<span id="hePotChips"></span>') + '</div>' +
@@ -476,13 +479,37 @@
   }
   var seenCards = {};
 
+  // Add chips from your bankroll, up to the table maximum. You pick the amount.
   function topUp() {
-    var st = stakes(), room = st.max - you().stack;
-    if (room <= 0) { C.toast('You already have the table maximum (' + money(st.max) + ').', '', 2200); return; }
-    var amt = Math.min(room, wallet.balance);
-    if (amt <= 0) { C.toast('Your bankroll is empty.', 'bad'); return; }
-    wallet.take(amt); you().stack += amt; syncWallet(); render();
-    C.toast('Added ' + money(amt) + ' to your stack.', '', 2000);
+    var st = stakes(), room = Math.min(st.max - you().stack, wallet.balance);
+    if (st.max - you().stack <= 0) { C.toast('You already have the table maximum (' + money(st.max) + ').', '', 2200); return; }
+    if (room <= 0) { C.toast('Your bankroll is empty.', 'bad'); return; }
+    var presets = [st.bb * 10, st.bb * 25, st.bb * 50].filter(function (v) { return v < room; });
+    var amt = presets.length ? presets[0] : room;
+    function paint() {
+      $('heAddAmt').value = amt;
+      $('heAddSum').innerHTML = 'Your stack goes from ' + money(you().stack) + ' to <b>' + money(you().stack + amt) + '</b>.';
+      $('heAddGo').textContent = 'Add ' + money(amt);
+      $('modalBody').querySelectorAll('[data-add]').forEach(function (b) { b.classList.toggle('on', +b.dataset.add === amt); });
+    }
+    C.openModal('<h2>Add chips</h2><p class="situation">Chips come from your bankroll (' + money(wallet.balance) + '). This table allows up to ' + money(st.max) + ' in front of you, so you can add up to ' + money(room) + '.</p>' +
+      '<div class="he-field"><span>Amount</span><div class="seg">' + presets.map(function (v) { return '<button type="button" data-add="' + v + '">' + money(v) + '</button>'; }).join('') + '<button type="button" data-add="' + room + '">Up to max ' + money(room) + '</button></div></div>' +
+      '<div class="he-field"><span>Or type an amount</span><div class="he-add-row"><span>$</span><input id="heAddAmt" type="number" inputmode="numeric" min="1" max="' + room + '" step="1"></div><small id="heAddSum"></small></div>',
+      '<button class="btn primary" id="heAddGo">Add</button> <button class="link" id="heAddCancel">Cancel</button>');
+    $('modalBody').querySelectorAll('[data-add]').forEach(function (b) { b.onclick = function () { amt = +b.dataset.add; paint(); }; });
+    $('heAddAmt').oninput = function () {
+      var v = Math.floor(+this.value || 0); amt = Math.max(0, Math.min(room, v));
+      $('heAddSum').innerHTML = v > room ? 'The most you can add is ' + money(room) + '.' : 'Your stack goes from ' + money(you().stack) + ' to <b>' + money(you().stack + amt) + '</b>.';
+      $('heAddGo').textContent = 'Add ' + money(amt); $('heAddGo').disabled = amt < 1;
+      $('modalBody').querySelectorAll('[data-add]').forEach(function (b) { b.classList.toggle('on', +b.dataset.add === amt); });
+    };
+    $('heAddCancel').onclick = function () { C.closeModal(); };
+    $('heAddGo').onclick = function () {
+      if (amt < 1 || !T || !handOver) return;
+      wallet.take(amt); you().stack += amt; syncWallet(); C.closeModal(); render();
+      C.toast('Added ' + money(amt) + ' to your stack.', '', 2000);
+    };
+    paint();
   }
 
   var lastSit = null;
