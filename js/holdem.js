@@ -311,16 +311,38 @@
     }
     syncWallet(); render();
   }
+  // Out of chips: buy back in for an amount you choose (between the table minimum and maximum), or leave.
   function rebuyPrompt() {
-    var st = stakes();
-    C.openModal('<h2>Your stack is gone</h2><p>Buy back in for ' + money(st.max) + ' from your bankroll, or leave the table.</p>',
-      '<button class="btn primary" id="heRebuy">Rebuy ' + money(Math.min(st.max, wallet.balance)) + '</button> <button class="btn" id="heLeaveBroke">Leave table</button>', { required: true });
-    $('heRebuy').onclick = function () {
-      var amt = Math.min(st.max, wallet.balance);
-      if (amt < st.min) { C.closeModal(); T = null; syncWallet(); render(); C.checkBroke(st.min); return; }
+    var st = stakes(), hi = Math.min(st.max, wallet.balance);
+    function leave() { C.closeModal(); T = null; syncWallet(); render(); C.checkBroke(1); }
+    if (hi < st.min) {
+      C.openModal('<h2>Your stack is gone</h2><p>This table needs at least ' + money(st.min) + ' to buy back in, and your bankroll has ' + money(wallet.balance) + '.</p>', '<button class="btn primary" id="heLeaveBroke">Leave table</button>', { required: true });
+      $('heLeaveBroke').onclick = function () { C.closeModal(); T = null; syncWallet(); render(); C.checkBroke(st.min); };
+      return;
+    }
+    var presets = [st.min, st.max / 2, st.max].filter(function (v, i, arr) { return v <= hi && arr.indexOf(v) === i; });
+    var amt = st.min;
+    C.openModal('<h2>Your stack is gone</h2><p class="situation">Buy back in from your bankroll (' + money(wallet.balance) + '), or leave the table. At ' + money(st.sb) + '/' + money(st.bb) + ' you can buy in for ' + money(st.min) + ' to ' + money(hi) + '.</p>' +
+      '<div class="he-field"><span>Amount</span><div class="seg">' + presets.map(function (v) { return '<button type="button" data-buy-amt="' + v + '">' + money(v) + '</button>'; }).join('') + '</div></div>' +
+      '<div class="he-field"><span>Or type an amount</span><div class="he-add-row"><span>$</span><input id="heBuyAmt" type="number" inputmode="numeric" min="' + st.min + '" max="' + hi + '" step="1"></div><small id="heBuyNote"></small></div>',
+      '<button class="btn primary" id="heBuyGo">Buy in</button> <button class="link" id="heLeaveBroke">Leave table</button>', { required: true });
+    function show(note) {
+      $('heBuyNote').textContent = note || Math.round(amt / st.bb) + ' big blinds.';
+      $('heBuyGo').textContent = 'Buy in for ' + money(amt); $('heBuyGo').disabled = amt < st.min || amt > hi;
+      $('modalBody').querySelectorAll('[data-buy-amt]').forEach(function (b) { b.classList.toggle('on', +b.dataset.buyAmt === amt); });
+    }
+    $('modalBody').querySelectorAll('[data-buy-amt]').forEach(function (b) { b.onclick = function () { amt = +b.dataset.buyAmt; $('heBuyAmt').value = amt; show(); }; });
+    $('heBuyAmt').value = amt;
+    $('heBuyAmt').oninput = function () {
+      amt = Math.floor(+this.value || 0);
+      show(amt < st.min ? 'The table minimum is ' + money(st.min) + '.' : amt > hi ? 'The most you can buy in for is ' + money(hi) + '.' : '');
+    };
+    $('heBuyGo').onclick = function () {
+      if (amt < st.min || amt > hi || !T) return;
       wallet.take(amt); you().stack += amt; syncWallet(); C.closeModal(); render();
     };
-    $('heLeaveBroke').onclick = function () { C.closeModal(); T = null; syncWallet(); render(); C.checkBroke(1); };
+    $('heLeaveBroke').onclick = leave;
+    show();
   }
 
   // ---------- rendering ----------
