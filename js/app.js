@@ -147,9 +147,10 @@
     return d;
   }
   // Soft totals show both values (7/17) only while the hand is still being played.
-  function totalText(cards, final) {
+  // A two-card 21 is only blackjack on the opening deal. After a split it's a plain 21 (pays 1 to 1).
+  function totalText(cards, final, split) {
     var i = handInfo(cards);
-    if (isBJ(cards)) return 'BJ';
+    if (isBJ(cards) && !split) return 'BJ';
     return !final && i.soft && i.total < 21 ? (i.total - 10) + '/' + i.total : String(i.total);
   }
 
@@ -172,7 +173,7 @@
         h.cards.forEach(function (c) { cards.appendChild(cardEl(c)); });
         he.appendChild(cards);
         var meta = document.createElement('div'); meta.className = 'meta';
-        meta.innerHTML = h.cards.length ? '<span class="total">' + totalText(h.cards, h.done || phase === 'bet') + '</span>' : '';
+        meta.innerHTML = h.cards.length ? '<span class="total">' + totalText(h.cards, h.done || phase === 'bet', seat.hands.length > 1) + '</span>' : '';
         he.appendChild(meta);
         if (phase !== 'bet') {
           var stk = document.createElement('div'); stk.className = 'hand-stack'; stk.id = 'bjHS-' + si + '-' + hi;
