@@ -293,9 +293,9 @@
     if (up === 1) C.tally('blackjack', 'upAce');
     if (up === 10) C.tally('blackjack', 'upTen');
     if (up === 1) await offerInsurance(mine);
+    seats.forEach(function (s) { var h = s.hands[0]; if (isBJ(h.cards)) { h.done = true; h.bj = true; } });
     if ((up === 1 || up === 10) && isBJ(dealer.cards)) { dealer.hidden = false; return finish(); }
     if (up === 1 && (mine.insurance || mine.evenMoney)) C.toast('Dealer checked: no blackjack.', '', 1800);
-    seats.forEach(function (s) { var h = s.hands[0]; if (isBJ(h.cards)) { h.done = true; h.bj = true; } });
     busy = false;
     phase = 'play'; activeSeat = -1;
     nextSeat();
