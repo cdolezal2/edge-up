@@ -997,3 +997,9 @@ button.vp-mini-c { background: none; border: 0; padding: 0; font: inherit; } .vp
 .cr-chips span { padding: 5px 12px; border-radius: 999px; background: rgba(241,209,122,.14); border: 1px solid rgba(241,209,122,.4); color: #f6ecd2; font-size: 13px; font-weight: 600; }
 .cr-goals li.cur { color: #f6ecd2; font-weight: 600; } .cr-goals li.cur i { border-color: #f1d17a; box-shadow: inset 0 0 0 3px #1d2622; background: #f1d17a; }
 .cr-alldone { border-color: rgba(241,209,122,.45); }
+.cr-gbanner { margin: 0 0 18px; padding: 14px 16px; border-radius: 12px; background: rgba(241,209,122,.07); border: 1px solid rgba(241,209,122,.3); }
+.cr-gbanner h3 { margin: 2px 0 4px; font-size: 18px; color: #f6ecd2; }
+.cr-gbanner p { margin: 0; }
+.cr-gbanner .cr-chips { margin: 10px 0 8px; }
+.cr-gbanner .cr-tip { margin: 0; }
+.cr-gbanner .link { color: #f1d17a; font-weight: 700; }

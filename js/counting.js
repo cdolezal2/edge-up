@@ -58,7 +58,7 @@
   // ---------- progress ----------
   var DEF = { run: { tries: 0, right: 0, hist: [] }, tc: { tries: 0, right: 0, recent: [], half: 0, leave: 0 }, idx: { tries: 0, right: 0, recent: [], by: {} },
     table: { checks: 0, rcRight: 0, tcRight: 0, recent: [], plays: 0, playsRight: 0, bets: {}, ramp: 0, rampRight: 0 }, sims: 0, seenLearn: false,
-    goals: {}, runFree: false };
+    goals: {} };
   var stats = C.load('count', {});
   Object.keys(DEF).forEach(function (k) {
     if (stats[k] === undefined || stats[k] === null) stats[k] = JSON.parse(JSON.stringify(DEF[k]));
@@ -188,26 +188,22 @@
     { ko: false, len: 2, speed: 2, why: 'The same deck at fast speed. This is close to the pace of a real table.' },
     { ko: true, len: 1, speed: 1, why: 'Now the KO count: the 7 is +1 too, so a deck adds up to +4. Start at 0.' },
   ];
-  function runGuide() { if (stats.runFree) return -1; for (var i = 0; i < RUN_GOALS.length; i++) if (!goalOk('run', i)) return i; return RUN_GOALS.length; }
+  function runGuide() { for (var i = 0; i < RUN_GOALS.length; i++) if (!goalOk('run', i)) return i; return RUN_GOALS.length; }
+  function onGoal(G) { return run.ko === G.ko && run.len === G.len && run.speed === G.speed; }
+  function useGoal(G) { run.ko = G.ko; run.len = G.len; run.speed = G.speed; saveRun(); }
+  function goalBanner(gi) {
+    if (gi >= RUN_GOALS.length) return '<div class="cr-guide cr-gbanner cr-alldone"><span class="cr-kicker">All 5 goals reached</span><p>Keep practicing with any settings, or move on when you\'re ready. <button class="link" data-step="tc">Next step: true count</button></p></div>';
+    var G = RUN_GOALS[gi];
+    return '<div class="cr-guide cr-gbanner"><span class="cr-kicker">Next goal, ' + (gi + 1) + ' of ' + RUN_GOALS.length + '</span><h3>' + GOALS.run[gi][0] + '</h3><p>' + G.why + '</p>' + chips(G) +
+      (onGoal(G) ? '<p class="cr-tip">Your settings below are set for this goal.</p>' : '<p class="cr-tip">You\'re practicing with your own settings. Slow it down as much as you need, then switch back when you\'re ready. <button class="link" id="ctUseGoal">Use the goal settings</button></p>') + '</div>';
+  }
   function chips(g) { return '<div class="cr-chips"><span>' + (g.ko ? 'KO' : 'Hi-Lo') + '</span><span>' + LENGTHS[g.len][0] + '</span><span>' + SPEEDS[g.speed][0] + ' speed</span></div>'; }
   function seg(key, label, opts, cur) { return '<div class="cr-seg"><span>' + label + '</span><div>' + opts.map(function (o, i) { return '<button data-' + key + '="' + i + '" class="' + (i === cur ? 'on' : '') + '">' + o[0] + '</button>'; }).join('') + '</div></div>'; }
   function stepper(id, v) { return '<div class="cr-stepper"><button class="btn" data-' + id + '="-1" aria-label="Minus one">−</button><output id="' + id + 'Out">' + signed(v) + '</output><button class="btn" data-' + id + '="1" aria-label="Plus one">+</button></div>'; }
   function runHtml() {
     var gi = runGuide();
-    if (run.phase === 'setup' && gi === RUN_GOALS.length) {
-      return '<div class="cr-panel cr-guide cr-alldone"><span class="cr-kicker">All 5 goals reached</span><h2>Want to keep training?</h2>' +
-        '<p>You\'ve counted a full deck at fast speed and tried the KO count. From here you pick the count, length, speed and how many cards flash at once. Your runs and best times keep saving.</p>' +
-        '<div class="cr-actions"><button class="btn primary" id="ctRunFree">Keep training</button><button class="btn" data-step="tc">Next step: true count</button></div></div>';
-    }
-    if (run.phase === 'setup' && gi >= 0) {
-      var G = RUN_GOALS[gi];
-      return '<div class="cr-panel cr-guide"><span class="cr-kicker">Goal ' + (gi + 1) + ' of ' + RUN_GOALS.length + '</span><h2>' + GOALS.run[gi][0] + '</h2>' +
-        '<p>' + G.why + '</p>' + chips(G) +
-        '<p class="cr-tip">Cards flash one at a time. Keep the count in your head and enter it at the end. Get it exactly right to reach the goal.</p>' +
-        '<div class="cr-pad cr-pad-idle"><button class="btn primary big" id="ctRunGo">Deal</button></div></div>';
-    }
     if (run.phase === 'setup') {
-      return '<div class="cr-panel"><h2>Keep the running count</h2><p>Cards flash one at a time. Keep the Hi-Lo count in your head and enter it at the end.</p>' +
+      return '<div class="cr-panel">' + goalBanner(gi) + '<h2>Keep the running count</h2><p>Cards flash one at a time. Keep the count in your head and enter it at the end. Change any setting whenever you like; a goal counts when a run meets it.</p>' +
         seg('sys', 'Count', [['Hi-Lo'], ['KO']], run.ko ? 1 : 0) + seg('len', 'Length', LENGTHS, run.len) + seg('speed', 'Speed', SPEEDS, run.speed) + seg('per', 'Cards at once', [['One'], ['Two']], run.per - 1) +
         (run.ko ? '<p class="cr-tip">KO: 2 to 7 are +1, 8 and 9 are 0, 10 to Ace are −1. Start at 0 here; a full deck ends at +4.</p>' : '') +
         (run.len === 2 ? '<p class="cr-tip">One card is held back. A full deck counts to ' + (run.ko ? '+4' : '0') + ', so your final count tells you what the missing card was.</p>' : '') +
@@ -230,16 +226,18 @@
       '<details class="cr-replay"' + (ok ? '' : ' open') + '><summary>Running count, card by card</summary><div class="cr-rvs">' + list + '</div></details></div>';
   }
   function resultActions(ok) {
-    if (run.goal < 0) return '<div class="cr-actions"><button class="btn primary" id="ctRunAgain">Deal again</button><button class="btn" id="ctRunSetup">Change settings</button></div>';
-    if (!ok) return '<p class="cr-line miss">Not quite. Goal ' + (run.goal + 1) + ' needs the exact count. Open the card-by-card count below to see where it slipped.</p><div class="cr-actions"><button class="btn primary" id="ctRunAgain">Try again</button></div>';
-    var gi = runGuide();
-    if (gi === RUN_GOALS.length) return '<p class="cr-line ok">Goal ' + (run.goal + 1) + ' reached. That\'s every running count goal.</p><div class="cr-actions"><button class="btn primary" id="ctRunSetup">See what\'s next</button></div>';
-    return '<p class="cr-line ok">Goal ' + (run.goal + 1) + ' reached. Next: ' + GOALS.run[gi][0].replace(/^\w/, function (c) { return c.toLowerCase(); }) + '.</p><div class="cr-actions"><button class="btn primary" id="ctRunNext">Next goal</button></div>';
+    var again = '<div class="cr-actions"><button class="btn primary" id="ctRunAgain">Deal again</button><button class="btn" id="ctRunSetup">Change settings</button></div>';
+    if (run.goal < 0) return again;
+    if (ok && goalOk('run', run.goal)) {
+      var gi = runGuide();
+      if (gi >= RUN_GOALS.length) return '<p class="cr-line ok">Goal ' + (run.goal + 1) + ' reached. That\'s every running count goal. Keep practicing with any settings, or move on to the true count.</p><div class="cr-actions"><button class="btn primary" id="ctRunAgain">Deal again</button><button class="btn" id="ctRunSetup">Change settings</button><button class="btn" data-step="tc">Next step: true count</button></div>';
+      return '<p class="cr-line ok">Goal ' + (run.goal + 1) + ' reached. Next: ' + GOALS.run[gi][0].replace(/^\w/, function (c) { return c.toLowerCase(); }) + '.</p><div class="cr-actions"><button class="btn primary" id="ctRunNext">Next goal</button><button class="btn" id="ctRunAgain">Deal again</button><button class="btn" id="ctRunSetup">Change settings</button></div>';
+    }
+    if (!ok && onGoal(RUN_GOALS[run.goal])) return '<p class="cr-line miss">Not quite. Goal ' + (run.goal + 1) + ' needs the exact count. Open the card-by-card count below to see where it slipped, or slow it down under Change settings.</p>' + again;
+    return again;
   }
   function startRun() {
-    var gi = runGuide(); run.goal = gi >= 0 && gi < RUN_GOALS.length ? gi : -1;
-    if (run.goal >= 0) { var G = RUN_GOALS[run.goal]; run.ko = G.ko; run.len = G.len; run.speed = G.speed; run.per = 1; }
-    else { var sv = C.load('ctRun', {}); run.ko = !!sv.ko; run.len = sv.len || 0; run.speed = sv.speed || 0; run.per = sv.per === 2 ? 2 : 1; }
+    var gi = runGuide(); run.goal = gi < RUN_GOALS.length ? gi : -1;
     var deck = []; for (var i = 0; i < 52; i++) deck.push(i); C.shuffle(deck);
     var n = LENGTHS[run.len][1];
     run.missing = n === 51 ? deck[51] : null;
@@ -455,8 +453,8 @@
     on('[data-sys]', function (b) { run.ko = b.dataset.sys === '1'; saveRun(); render(); });
     on('[data-speed]', function (b) { run.speed = +b.dataset.speed; saveRun(); render(); });
     on('[data-per]', function (b) { run.per = +b.dataset.per + 1; saveRun(); render(); });
-    on('#ctRunFree', function () { stats.runFree = true; saveStats(); var sv = C.load('ctRun', {}); run.ko = !!sv.ko; run.len = sv.len || 0; run.speed = sv.speed || 0; run.per = sv.per === 2 ? 2 : 1; run.phase = 'setup'; render(); });
-    on('#ctRunNext', function () { run.phase = 'setup'; render(); });
+    on('#ctRunNext', function () { var gi = runGuide(); if (gi < RUN_GOALS.length) useGoal(RUN_GOALS[gi]); run.phase = 'setup'; render(); });
+    on('#ctUseGoal', function () { var gi = runGuide(); if (gi < RUN_GOALS.length) useGoal(RUN_GOALS[gi]); render(); });
     on('#ctRunGo', startRun); on('#ctRunAgain', startRun);
     on('#ctRunStop', function () { clearTimeout(timer); run.phase = 'setup'; render(); });
     on('#ctRunSetup', function () { run.phase = 'setup'; render(); });
