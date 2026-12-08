@@ -1003,3 +1003,31 @@ button.vp-mini-c { background: none; border: 0; padding: 0; font: inherit; } .vp
 .cr-gbanner .cr-chips { margin: 10px 0 8px; }
 .cr-gbanner .cr-tip { margin: 0; }
 .cr-gbanner .link { color: #f1d17a; font-weight: 700; }
+
+/* counting trainer: adaptive pace + check-ins */
+.cr-pace-box { display: flex !important; align-items: center; gap: 10px; background: rgba(0,0,0,.3); border-radius: 14px !important; padding: 6px !important; }
+.cr-pace-box .btn { padding: 6px 12px; font-size: 13px; min-height: 0; }
+.cr-pace-read { display: flex; flex-direction: column; align-items: center; min-width: 150px; padding: 0 4px; text-align: center; }
+.cr-pace-read b { font-size: 22px; color: #f1d17a; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.cr-pace-read small { font-size: 11.5px; color: #b9b39c; line-height: 1.3; }
+.cr-pace + .cr-tip { margin-top: -4px; }
+.cr-cp { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: var(--card-h); justify-content: center; }
+.cr-cp .cr-kicker { color: #f1d17a; font-weight: 700; }
+.cr-cp h2 { margin: 0; }
+.cr-cp p { margin: 0; color: #d6d2c4; max-width: 420px; }
+.cr-cp.ok h2 { color: #9be3b4; } .cr-cp.miss h2 { color: #f0a59d; }
+.cr-cp .btn.primary { margin-top: 8px; }
+.cr-rv.cp { outline: 2px solid #f1d17a; outline-offset: 3px; border-radius: 6px; }
+.cr-pacenote { margin: 12px 0 0; }
+.cr-chart-sub { margin: -4px 0 6px; font-size: 11.5px; color: #a9a48f; }
+.cr-pchart { width: 100%; height: auto; display: block; overflow: visible; }
+.cr-pchart .g { stroke: rgba(255,255,255,.12); stroke-width: 1; }
+.cr-pchart .t { fill: #a9a48f; font-size: 10px; text-anchor: end; font-variant-numeric: tabular-nums; }
+.cr-pchart .t.s { text-anchor: start; } .cr-pchart .t.e { text-anchor: end; }
+.cr-pchart .l { fill: none; stroke: #f1d17a; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.cr-pchart circle { stroke-width: 2; stroke: #1d2622; }
+.cr-pchart circle.y { fill: #3fae6a; } .cr-pchart circle.n { fill: #1d2622; stroke: #e0675d; }
+.cr-chart-key { display: flex; gap: 14px; margin: 4px 0 4px; font-size: 11.5px; color: #b9b39c; }
+.cr-chart-key i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.cr-chart-key i.y { background: #3fae6a; } .cr-chart-key i.n { border: 2px solid #e0675d; width: 5px; height: 5px; }
+@media (max-width: 560px) { .cr-pace-box { width: 100%; justify-content: space-between; } .cr-pace-read { min-width: 0; flex: 1; } }

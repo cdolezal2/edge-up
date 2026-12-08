@@ -58,7 +58,7 @@
   // ---------- progress ----------
   var DEF = { run: { tries: 0, right: 0, hist: [] }, tc: { tries: 0, right: 0, recent: [], half: 0, leave: 0 }, idx: { tries: 0, right: 0, recent: [], by: {} },
     table: { checks: 0, rcRight: 0, tcRight: 0, recent: [], plays: 0, playsRight: 0, bets: {}, ramp: 0, rampRight: 0 }, sims: 0, seenLearn: false,
-    goals: {} };
+    goals: {}, pace: {} };
   var stats = C.load('count', {});
   Object.keys(DEF).forEach(function (k) {
     if (stats[k] === undefined || stats[k] === null) stats[k] = JSON.parse(JSON.stringify(DEF[k]));
@@ -142,9 +142,9 @@
     if (step === 'run') {
       var hist = stats.run.hist, ok = hist.filter(function (x) { return x.ok; });
       var bestDeck = ok.filter(function (x) { return x.n === 51; }).sort(function (a, b) { return a.ms - b.ms; })[0];
-      h += '<h3>Your runs</h3>' + dots(hist.map(function (x) { return x.ok ? 1 : 0; })) +
+      h += paceChart() + '<h3>Your runs</h3>' + dots(hist.map(function (x) { return x.ok ? 1 : 0; })) +
         '<dl class="cr-kv"><dt>Accuracy</dt><dd>' + (stats.run.tries ? Math.round(100 * stats.run.right / stats.run.tries) + '%' : '–') + '</dd><dt>Runs</dt><dd>' + stats.run.tries + '</dd><dt>Fastest clean deck</dt><dd>' + (bestDeck ? (bestDeck.ms / 1000).toFixed(1) + 's' : '–') + '</dd></dl>' +
-        '<p class="cr-tip">Pros cancel pairs: a 5 and a King together are 0, so you can skip them. Aim for a full deck in under 25 seconds.</p>';
+        '<p class="cr-tip">Pros cancel pairs: a 5 and a King together are 0, so you can skip them. Aim for a full deck in under 25 seconds, about 0.5s a card.</p>';
     } else if (step === 'tc') {
       h += '<h3>Last 20</h3>' + dots(stats.tc.recent) + '<dl class="cr-kv"><dt>Accuracy</dt><dd>' + (stats.tc.recent.length ? Math.round(rate(stats.tc.recent) * 100) + '%' : '–') + '</dd><dt>Answered</dt><dd>' + stats.tc.tries + '</dd></dl>' +
         '<p class="cr-tip">Estimate decks left to the nearest half deck from the discard tray. Dropping the fraction keeps you on the safe side.</p>';
@@ -175,12 +175,25 @@
   }
 
   // ---------- 2. running count ----------
+  // Adaptive pace: speed is a number (ms a card), kept per count system, length and cards at once.
+  // Every clean run speeds the next one up; only two misses in a row ease it back. Mid-run check-ins stop
+  // the cards at random points and ask for the count so far, so a lucky final guess doesn't count.
   var SPEEDS = [['Slow', 1200], ['Medium', 800], ['Fast', 500], ['Pro', 300]];
   var LENGTHS = [['10 cards', 10], ['20 cards', 20], ['Deck minus one', 51]];
+  var PACE = { start: 1100, min: 250, max: 1800, up: 0.88, down: 1.12 };
   var saved = C.load('ctRun', {});
-  var run = { ko: !!saved.ko, speed: saved.speed || 0, len: saved.len || 0, per: saved.per === 2 ? 2 : 1, seq: [], missing: null, phase: 'setup', shown: 0, start: 0, answer: 0, time: 0, goal: -1 };
-  function saveRun() { C.save('ctRun', { ko: run.ko, speed: run.speed, len: run.len, per: run.per }); }
-  // Guided path: the five goals in order, each with its own settings. Then free practice with every setting.
+  var run = { ko: !!saved.ko, speed: saved.speed || 0, len: saved.len || 0, per: saved.per === 2 ? 2 : 1, adapt: saved.adapt !== false, checkins: saved.checkins !== false,
+    seq: [], missing: null, phase: 'setup', shown: 0, start: 0, paused: 0, pauseAt: 0, answer: 0, time: 0, goal: -1, ms: 0, cps: [], cpAt: [], cp: null, note: '' };
+  function saveRun() { C.save('ctRun', { ko: run.ko, speed: run.speed, len: run.len, per: run.per, adapt: run.adapt, checkins: run.checkins }); }
+  if (!stats.pace) stats.pace = {};
+  function paceKey() { return (run.ko ? 'ko' : 'hl') + LENGTHS[run.len][1] + 'x' + run.per; }
+  function pace() { var k = paceKey(); return stats.pace[k] || (stats.pace[k] = { ms: PACE.start, miss: 0, best: 0 }); }
+  function curMs() { return run.adapt ? pace().ms : SPEEDS[run.speed][1]; }
+  function spOf(ms) { return ms <= 300 ? 3 : ms <= 500 ? 2 : ms <= 800 ? 1 : 0; }
+  function secs(ms) { return (ms / 1000).toFixed(2).replace(/0$/, '') + 's'; }
+  function perMin(ms) { return Math.round(60000 / ms * run.per); }
+
+  // Guided path: the five goals in order. Settings stay open; a run that meets a goal counts.
   var RUN_GOALS = [
     { ko: false, len: 0, speed: 0, why: 'Ten cards, slow. Add +1 for 2 to 6, −1 for 10 to Ace, and nothing for 7, 8 and 9.' },
     { ko: false, len: 1, speed: 1, why: 'Twice as many cards, a bit faster. Try canceling pairs: a 5 and a King together are 0.' },
@@ -189,29 +202,44 @@
     { ko: true, len: 1, speed: 1, why: 'Now the KO count: the 7 is +1 too, so a deck adds up to +4. Start at 0.' },
   ];
   function runGuide() { for (var i = 0; i < RUN_GOALS.length; i++) if (!goalOk('run', i)) return i; return RUN_GOALS.length; }
-  function onGoal(G) { return run.ko === G.ko && run.len === G.len && run.speed === G.speed; }
-  function useGoal(G) { run.ko = G.ko; run.len = G.len; run.speed = G.speed; saveRun(); }
+  function onGoal(G) { return run.ko === G.ko && run.len === G.len && (run.adapt || run.speed === G.speed); }
+  function useGoal(G) { run.ko = G.ko; run.len = G.len; if (!run.adapt) run.speed = G.speed; saveRun(); }
   function goalBanner(gi) {
-    if (gi >= RUN_GOALS.length) return '<div class="cr-guide cr-gbanner cr-alldone"><span class="cr-kicker">All 5 goals reached</span><p>Keep practicing with any settings, or move on when you\'re ready. <button class="link" data-step="tc">Next step: true count</button></p></div>';
-    var G = RUN_GOALS[gi];
-    return '<div class="cr-guide cr-gbanner"><span class="cr-kicker">Next goal, ' + (gi + 1) + ' of ' + RUN_GOALS.length + '</span><h3>' + GOALS.run[gi][0] + '</h3><p>' + G.why + '</p>' + chips(G) +
-      (onGoal(G) ? '<p class="cr-tip">Your settings below are set for this goal.</p>' : '<p class="cr-tip">You\'re practicing with your own settings. Slow it down as much as you need, then switch back when you\'re ready. <button class="link" id="ctUseGoal">Use the goal settings</button></p>') + '</div>';
+    if (gi >= RUN_GOALS.length) return '<div class="cr-guide cr-gbanner cr-alldone"><span class="cr-kicker">All 5 goals reached</span><p>Keep pushing your pace, or move on when you\'re ready. <button class="link" data-step="tc">Next step: true count</button></p></div>';
+    var G = RUN_GOALS[gi], need = SPEEDS[G.speed][1], tip;
+    if (!onGoal(G)) tip = 'You\'re practicing with your own settings. Switch back when you\'re ready. <button class="link" id="ctUseGoal">Use the goal settings</button>';
+    else if (run.adapt && G.speed > 0) tip = 'This goal needs ' + secs(need) + ' a card or faster. Your pace is ' + secs(pace().ms) + (pace().ms <= need ? ', so a clean run gets it.' : '. Clean runs will get you there.');
+    else tip = 'Your settings below are set for this goal.';
+    return '<div class="cr-guide cr-gbanner"><span class="cr-kicker">Next goal, ' + (gi + 1) + ' of ' + RUN_GOALS.length + '</span><h3>' + GOALS.run[gi][0] + '</h3><p>' + G.why + '</p>' + chips(G) + '<p class="cr-tip">' + tip + '</p></div>';
   }
-  function chips(g) { return '<div class="cr-chips"><span>' + (g.ko ? 'KO' : 'Hi-Lo') + '</span><span>' + LENGTHS[g.len][0] + '</span><span>' + SPEEDS[g.speed][0] + ' speed</span></div>'; }
+  function chips(g) { return '<div class="cr-chips"><span>' + (g.ko ? 'KO' : 'Hi-Lo') + '</span><span>' + LENGTHS[g.len][0] + '</span><span>' + (g.speed ? SPEEDS[g.speed][0] + ', ' + secs(SPEEDS[g.speed][1]) + ' a card' : 'Any speed') + '</span></div>'; }
   function seg(key, label, opts, cur) { return '<div class="cr-seg"><span>' + label + '</span><div>' + opts.map(function (o, i) { return '<button data-' + key + '="' + i + '" class="' + (i === cur ? 'on' : '') + '">' + o[0] + '</button>'; }).join('') + '</div></div>'; }
   function stepper(id, v) { return '<div class="cr-stepper"><button class="btn" data-' + id + '="-1" aria-label="Minus one">−</button><output id="' + id + 'Out">' + signed(v) + '</output><button class="btn" data-' + id + '="1" aria-label="Plus one">+</button></div>'; }
+  function paceRow() {
+    var P = pace();
+    return '<div class="cr-seg cr-pace"><span>Your pace</span><div class="cr-pace-box"><button class="btn" data-nudge="1" aria-label="Slower">Slower</button>' +
+      '<div class="cr-pace-read"><b>' + secs(P.ms) + '</b><small>a card, ' + perMin(P.ms) + ' cards a minute' + (P.best ? '. Fastest clean: ' + secs(P.best) : '') + '</small></div>' +
+      '<button class="btn" data-nudge="-1" aria-label="Faster">Faster</button></div></div>' +
+      '<p class="cr-tip">Each clean run speeds the next one up. One miss keeps the pace; two in a row ease it back.</p>';
+  }
   function runHtml() {
     var gi = runGuide();
     if (run.phase === 'setup') {
-      return '<div class="cr-panel">' + goalBanner(gi) + '<h2>Keep the running count</h2><p>Cards flash one at a time. Keep the count in your head and enter it at the end. Change any setting whenever you like; a goal counts when a run meets it.</p>' +
-        seg('sys', 'Count', [['Hi-Lo'], ['KO']], run.ko ? 1 : 0) + seg('len', 'Length', LENGTHS, run.len) + seg('speed', 'Speed', SPEEDS, run.speed) + seg('per', 'Cards at once', [['One'], ['Two']], run.per - 1) +
+      return '<div class="cr-panel">' + goalBanner(gi) + '<h2>Keep the running count</h2><p>Cards flash one at a time. Keep the count in your head' + (run.checkins ? '. The cards stop now and then to ask for the count so far, and you' : ' and') + ' enter the final count at the end.</p>' +
+        seg('sys', 'Count', [['Hi-Lo'], ['KO']], run.ko ? 1 : 0) + seg('len', 'Length', LENGTHS, run.len) +
+        seg('adapt', 'Speed', [['Adaptive'], ['Fixed']], run.adapt ? 0 : 1) + (run.adapt ? paceRow() : seg('speed', 'Fixed speed', SPEEDS, run.speed)) +
+        seg('per', 'Cards at once', [['One'], ['Two']], run.per - 1) + seg('checkins', 'Check-ins', [['Stop and ask'], ['Off']], run.checkins ? 0 : 1) +
         (run.ko ? '<p class="cr-tip">KO: 2 to 7 are +1, 8 and 9 are 0, 10 to Ace are −1. Start at 0 here; a full deck ends at +4.</p>' : '') +
         (run.len === 2 ? '<p class="cr-tip">One card is held back. A full deck counts to ' + (run.ko ? '+4' : '0') + ', so your final count tells you what the missing card was.</p>' : '') +
         '<div class="cr-pad cr-pad-idle"><button class="btn primary big" id="ctRunGo">Deal</button></div></div>';
     }
-    if (run.phase === 'flash') {
-      var i = run.shown, cs = run.seq.slice(Math.max(0, i - run.per), i);
-      return '<div class="cr-panel"><div class="cr-pad"><div class="hand spread cr-flash">' + cs.map(function (c, j) { return C.cardHtml(c, { key: 'ctF' + (i - cs.length + j) }); }).join('') + '</div>' +
+    if (run.phase === 'flash' || run.phase === 'cp') {
+      var i = run.shown, cs = run.seq.slice(Math.max(0, i - run.per), i), top;
+      if (run.phase === 'flash') top = '<div class="hand spread cr-flash">' + cs.map(function (c, j) { return C.cardHtml(c, { key: 'ctF' + (i - cs.length + j) }); }).join('') + '</div>';
+      else if (run.cp.ok === null) top = '<div class="cr-cp"><span class="cr-kicker">Check-in</span><h2>What\'s the count so far?</h2>' + stepper('cpv', run.cp.ans) + '<button class="btn primary big" id="ctCpCheck">Check</button><small class="cr-n key-hint">Arrow keys work too. Enter to check.</small></div>';
+      else top = '<div class="cr-cp ' + (run.cp.ok ? 'ok' : 'miss') + '"><span class="cr-kicker">Check-in</span><h2>' + (run.cp.ok ? 'Right, ' + signed(run.cp.truth) + '.' : 'It\'s ' + signed(run.cp.truth) + '. You had ' + signed(run.cp.ans) + '.') + '</h2>' +
+        (run.cp.ok ? '<p>Keep going.</p>' : '<p>Pick up from ' + signed(run.cp.truth) + '. This run won\'t count as clean, but finish it for the practice.</p><button class="btn primary" id="ctCpGo">Keep going</button>') + '</div>';
+      return '<div class="cr-panel"><div class="cr-pad">' + top +
         '<div class="cr-prog"><i style="width:' + Math.round(i / run.seq.length * 100) + '%"></i></div><small class="cr-n">' + i + ' of ' + run.seq.length + '</small></div>' +
         '<div class="cr-actions"><button class="btn" id="ctRunStop">Stop</button></div></div>';
     }
@@ -219,43 +247,102 @@
       return '<div class="cr-panel"><div class="cr-pad"><h2>What\'s the running count?</h2>' + stepper('rc', run.answer) + '<button class="btn primary big" id="ctRunCheck">Check</button><small class="cr-n key-hint">Arrow keys work too. Enter to check.</small></div></div>';
     }
     var T = run.ko ? koTag : tag, truth = run.seq.reduce(function (a, c) { return a + T(c); }, 0), ok = run.answer === truth, rt = 0;
-    var list = run.seq.map(function (c) { rt += T(c); return '<div class="cr-rv">' + C.cardHtml(c, { cls: 'sm' }) + '<small>' + signed(rt) + '</small></div>'; }).join('');
-    return '<div class="cr-panel"><div class="cr-result ' + (ok ? 'ok' : 'miss') + '"><b>' + signed(truth) + '</b><div><h2>' + (ok ? 'Right on.' : 'You had ' + signed(run.answer) + '.') + '</h2><p>' + run.seq.length + ' cards' + (run.ko ? ' with KO' : '') + ' at ' + SPEEDS[run.speed][0].toLowerCase() + ' speed, ' + (run.time / 1000).toFixed(1) + ' seconds.' +
+    var cpR = run.cps.filter(Boolean).length, clean = ok && cpR === run.cps.length;
+    var list = run.seq.map(function (c, k) { rt += T(c); return '<div class="cr-rv' + (run.cpAt.indexOf(k + 1) >= 0 ? ' cp' : '') + '">' + C.cardHtml(c, { cls: 'sm' }) + '<small>' + signed(rt) + '</small></div>'; }).join('');
+    var head = ok ? (clean ? 'Right on.' : 'Final count right.') : 'You had ' + signed(run.answer) + '.';
+    return '<div class="cr-panel"><div class="cr-result ' + (clean ? 'ok' : 'miss') + '"><b>' + signed(truth) + '</b><div><h2>' + head + '</h2><p>' + run.seq.length + ' cards' + (run.ko ? ' with KO' : '') + ' at ' + secs(run.ms) + ' a card, ' + (run.time / 1000).toFixed(1) + ' seconds.' +
+      (run.cps.length ? ' Check-ins: ' + cpR + ' of ' + run.cps.length + ' right.' : '') +
       (run.missing !== null ? ' The held-back card was ' + ([6, 12].indexOf(run.missing >> 2) >= 0 ? 'an ' : 'a ') + RNAME[run.missing >> 2] + ', a ' + signed(T(run.missing)) + ' card, so 51 cards end at ' + signed((run.ko ? 4 : 0) - T(run.missing)) + '.' : '') + '</p></div></div>' +
-      resultActions(ok) +
-      '<details class="cr-replay"' + (ok ? '' : ' open') + '><summary>Running count, card by card</summary><div class="cr-rvs">' + list + '</div></details></div>';
+      (run.note ? '<p class="cr-line ' + (clean ? 'ok' : 'miss') + ' cr-pacenote">' + run.note + '</p>' : '') +
+      resultActions(clean) +
+      '<details class="cr-replay"' + (clean ? '' : ' open') + '><summary>Running count, card by card' + (run.cpAt.length ? ' (check-ins marked)' : '') + '</summary><div class="cr-rvs">' + list + '</div></details></div>';
   }
   function resultActions(ok) {
     var again = '<div class="cr-actions"><button class="btn primary" id="ctRunAgain">Deal again</button><button class="btn" id="ctRunSetup">Change settings</button></div>';
     if (run.goal < 0) return again;
     if (ok && goalOk('run', run.goal)) {
       var gi = runGuide();
-      if (gi >= RUN_GOALS.length) return '<p class="cr-line ok">Goal ' + (run.goal + 1) + ' reached. That\'s every running count goal. Keep practicing with any settings, or move on to the true count.</p><div class="cr-actions"><button class="btn primary" id="ctRunAgain">Deal again</button><button class="btn" id="ctRunSetup">Change settings</button><button class="btn" data-step="tc">Next step: true count</button></div>';
+      if (gi >= RUN_GOALS.length) return '<p class="cr-line ok">Goal ' + (run.goal + 1) + ' reached. That\'s every running count goal. Keep pushing your pace, or move on to the true count.</p><div class="cr-actions"><button class="btn primary" id="ctRunAgain">Deal again</button><button class="btn" id="ctRunSetup">Change settings</button><button class="btn" data-step="tc">Next step: true count</button></div>';
       return '<p class="cr-line ok">Goal ' + (run.goal + 1) + ' reached. Next: ' + GOALS.run[gi][0].replace(/^\w/, function (c) { return c.toLowerCase(); }) + '.</p><div class="cr-actions"><button class="btn primary" id="ctRunNext">Next goal</button><button class="btn" id="ctRunAgain">Deal again</button><button class="btn" id="ctRunSetup">Change settings</button></div>';
     }
-    if (!ok && onGoal(RUN_GOALS[run.goal])) return '<p class="cr-line miss">Not quite. Goal ' + (run.goal + 1) + ' needs the exact count. Open the card-by-card count below to see where it slipped, or slow it down under Change settings.</p>' + again;
     return again;
+  }
+  // Unannounced stops: 1 in 10 cards, 2 in 20, 3 in a deck, spread out but never at the very start or end.
+  function checkinSpots(n) {
+    if (!run.checkins) return [];
+    var k = n <= 10 ? 1 : n <= 20 ? 2 : 3, out = [], lo = Math.max(3, Math.round(n * 0.2)), hi = n - 2, w = (hi - lo) / k;
+    for (var j = 0; j < k; j++) {
+      var at = Math.round(lo + w * j + C.random() * w);
+      at = Math.max(lo, Math.min(hi, at)); if (run.per === 2) at -= at % 2;
+      if (at > 0 && out.indexOf(at) < 0) out.push(at);
+    }
+    return out;
   }
   function startRun() {
     var gi = runGuide(); run.goal = gi < RUN_GOALS.length ? gi : -1;
     var deck = []; for (var i = 0; i < 52; i++) deck.push(i); C.shuffle(deck);
     var n = LENGTHS[run.len][1];
     run.missing = n === 51 ? deck[51] : null;
-    run.seq = deck.slice(0, n); run.shown = 0; run.answer = 0; run.phase = 'flash'; run.start = Date.now();
+    run.seq = deck.slice(0, n); run.shown = 0; run.answer = 0; run.phase = 'flash'; run.start = Date.now(); run.paused = 0;
+    run.ms = curMs(); run.cps = []; run.cpAt = checkinSpots(n); run.cp = null; run.note = '';
     C.resetSeen('ctF'); tick();
   }
+  function countTo(k) { var T = run.ko ? koTag : tag, t = 0; for (var i = 0; i < k; i++) t += T(run.seq[i]); return t; }
   function tick() {
     clearTimeout(timer);
     if (!visible || run.phase !== 'flash') return;
-    if (run.shown >= run.seq.length) { run.time = Date.now() - run.start; run.phase = 'ask'; render(); return; }
+    if (run.cpAt.indexOf(run.shown) >= 0 && run.cps.length < run.cpAt.filter(function (x) { return x <= run.shown; }).length) {
+      run.phase = 'cp'; run.pauseAt = Date.now(); run.cp = { ans: 0, ok: null, truth: countTo(run.shown) }; render(); return;
+    }
+    if (run.shown >= run.seq.length) { run.time = Date.now() - run.start - run.paused; run.phase = 'ask'; render(); return; }
     run.shown = Math.min(run.seq.length, run.shown + run.per); render();
-    timer = setTimeout(tick, SPEEDS[run.speed][1]);
+    timer = setTimeout(tick, run.ms);
+  }
+  function checkCp() {
+    if (run.phase !== 'cp' || run.cp.ok !== null) return;
+    run.cp.ok = run.cp.ans === run.cp.truth; run.cps.push(run.cp.ok); render();
+    if (run.cp.ok) timer = setTimeout(resumeCp, 700);
+  }
+  function resumeCp() {
+    if (run.phase !== 'cp') return;
+    run.paused += Date.now() - run.pauseAt; run.phase = 'flash'; run.cp = null;
+    if (run.shown >= run.seq.length) { tick(); return; }
+    timer = setTimeout(tick, Math.min(run.ms, 500));
+  }
+  function adaptAfter(clean) {
+    if (!run.adapt) { run.note = ''; return; }
+    var P = pace(), was = P.ms;
+    if (clean) {
+      if (!P.best || run.ms < P.best) P.best = run.ms;
+      P.ms = Math.max(PACE.min, Math.round(P.ms * PACE.up / 10) * 10); P.miss = 0;
+      run.note = P.ms < was ? 'Clean run. Next one speeds up to ' + secs(P.ms) + ' a card.' : 'Clean run at the fastest pace the trainer goes. That\'s pro territory.';
+    } else if (++P.miss >= 2) {
+      P.ms = Math.min(PACE.max, Math.round(P.ms * PACE.down / 10) * 10); P.miss = 0;
+      run.note = 'Two misses in a row. Next run eases back to ' + secs(P.ms) + ' a card. Lock it in, then it\'ll speed up again.';
+    } else run.note = 'Missed. Same pace for one more try.';
   }
   function checkRun() {
+    if (run.phase !== 'ask') return;
     var T = run.ko ? koTag : tag, truth = run.seq.reduce(function (a, c) { return a + T(c); }, 0), ok = run.answer === truth;
-    stats.run.tries++; if (ok) stats.run.right++;
-    push(stats.run.hist, { ok: ok, n: run.seq.length, sp: run.speed, ms: run.time, t: Date.now(), ko: run.ko }, 60);
+    var clean = ok && run.cps.every(Boolean);
+    stats.run.tries++; if (clean) stats.run.right++;
+    push(stats.run.hist, { ok: clean, n: run.seq.length, sp: spOf(run.ms), ms: run.time, pc: run.ms, t: Date.now(), ko: run.ko, k: paceKey(), cp: [run.cps.filter(Boolean).length, run.cps.length] }, 60);
+    adaptAfter(clean);
     saveStats(); run.phase = 'result'; render();
+  }
+  // Pace over your last 20 runs at these settings, in cards a minute. Filled dot = clean, open ring = missed.
+  function paceChart() {
+    var k = paceKey(), pts = stats.run.hist.filter(function (h) { return h.k === k && h.pc; }).slice(-20);
+    if (pts.length < 2) return '';
+    var W = 240, H = 92, L = 30, R = 8, Tp = 8, B = 18, vals = pts.map(function (h) { return 60000 / h.pc; });
+    var lo = Math.floor(Math.min.apply(null, vals) / 10) * 10, hi = Math.ceil(Math.max.apply(null, vals) / 10) * 10; if (hi - lo < 20) hi = lo + 20;
+    var x = function (i) { return L + i / (pts.length - 1) * (W - L - R); }, y = function (v) { return Tp + (1 - (v - lo) / (hi - lo)) * (H - Tp - B); };
+    var line = vals.map(function (v, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); }).join('');
+    return '<h3>Your pace</h3><p class="cr-chart-sub">Cards a minute, last ' + pts.length + ' runs at these settings</p><svg class="cr-pchart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Pace went from ' + Math.round(vals[0]) + ' to ' + Math.round(vals[vals.length - 1]) + ' cards a minute">' +
+      [lo, hi].map(function (v) { return '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" class="g"/><text x="' + (L - 5) + '" y="' + (y(v) + 3.5) + '" class="t">' + v + '</text>'; }).join('') +
+      '<path d="' + line + '" class="l"/>' + pts.map(function (h, i) { return '<circle cx="' + x(i) + '" cy="' + y(vals[i]) + '" r="4" class="' + (h.ok ? 'y' : 'n') + '"><title>' + Math.round(vals[i]) + ' cards a minute, ' + (h.ok ? 'clean' : 'missed') + '</title></circle>'; }).join('') +
+      '<text x="' + L + '" y="' + (H - 4) + '" class="t s">older</text><text x="' + (W - R) + '" y="' + (H - 4) + '" class="t e">latest</text></svg>' +
+      '<p class="cr-chart-key"><span><i class="y"></i>Clean</span><span><i class="n"></i>Missed</span></p>';
   }
 
   // ---------- 3. true count and bet sizing ----------
@@ -448,15 +535,20 @@
   function on(sel, fn) { document.querySelectorAll('#ctRoom ' + sel).forEach(function (b) { b.onclick = function () { fn(b); }; }); }
   function setOut(id, v) { var o = $(id + 'Out'); if (o) o.textContent = signed(v); }
   function wire() {
-    on('[data-step]', function (b) { clearTimeout(timer); if (run.phase === 'flash') run.phase = 'setup'; step = b.dataset.step; C.save('ctStep', step); if (step === 'learn') { stats.seenLearn = true; saveStats(); } render(); window.scrollTo(0, 0); });
+    on('[data-step]', function (b) { clearTimeout(timer); if (run.phase === 'flash' || run.phase === 'cp') run.phase = 'setup'; step = b.dataset.step; C.save('ctStep', step); if (step === 'learn') { stats.seenLearn = true; saveStats(); } render(); window.scrollTo(0, 0); });
     on('[data-len]', function (b) { run.len = +b.dataset.len; saveRun(); render(); });
     on('[data-sys]', function (b) { run.ko = b.dataset.sys === '1'; saveRun(); render(); });
     on('[data-speed]', function (b) { run.speed = +b.dataset.speed; saveRun(); render(); });
     on('[data-per]', function (b) { run.per = +b.dataset.per + 1; saveRun(); render(); });
+    on('[data-adapt]', function (b) { run.adapt = b.dataset.adapt === '0'; saveRun(); render(); });
+    on('[data-checkins]', function (b) { run.checkins = b.dataset.checkins === '0'; saveRun(); render(); });
+    on('[data-nudge]', function (b) { var P = pace(); P.ms = Math.max(PACE.min, Math.min(PACE.max, Math.round(P.ms * (+b.dataset.nudge > 0 ? 1.1 : 0.9) / 10) * 10)); P.miss = 0; saveStats(); render(); });
+    on('[data-cpv]', function (b) { if (run.cp && run.cp.ok === null) { run.cp.ans += +b.dataset.cpv; setOut('cpv', run.cp.ans); } });
+    on('#ctCpCheck', checkCp); on('#ctCpGo', resumeCp);
     on('#ctRunNext', function () { var gi = runGuide(); if (gi < RUN_GOALS.length) useGoal(RUN_GOALS[gi]); run.phase = 'setup'; render(); });
     on('#ctUseGoal', function () { var gi = runGuide(); if (gi < RUN_GOALS.length) useGoal(RUN_GOALS[gi]); render(); });
     on('#ctRunGo', startRun); on('#ctRunAgain', startRun);
-    on('#ctRunStop', function () { clearTimeout(timer); run.phase = 'setup'; render(); });
+    on('#ctRunStop', function () { clearTimeout(timer); run.phase = 'setup'; run.cp = null; render(); });
     on('#ctRunSetup', function () { run.phase = 'setup'; render(); });
     on('[data-rc]', function (b) { run.answer += +b.dataset.rc; setOut('rc', run.answer); });
     on('#ctRunCheck', checkRun);
@@ -489,7 +581,16 @@
     wireChart();
   }
   document.addEventListener('keydown', function (e) {
-    if (!visible || $('modal').open || step !== 'run' || run.phase !== 'ask') return;
+    if (!visible || $('modal').open || step !== 'run') return;
+    if (run.phase === 'cp' && run.cp) {
+      if (run.cp.ok === null) {
+        if (e.key === 'ArrowUp' || e.key === '+' || e.key === '=') { run.cp.ans++; setOut('cpv', run.cp.ans); e.preventDefault(); }
+        else if (e.key === 'ArrowDown' || e.key === '-') { run.cp.ans--; setOut('cpv', run.cp.ans); e.preventDefault(); }
+        else if (e.key === 'Enter') { e.preventDefault(); checkCp(); }
+      } else if (e.key === 'Enter' && !run.cp.ok) { e.preventDefault(); resumeCp(); }
+      return;
+    }
+    if (run.phase !== 'ask') return;
     if (e.key === 'ArrowUp' || e.key === '+' || e.key === '=') { run.answer++; setOut('rc', run.answer); e.preventDefault(); }
     else if (e.key === 'ArrowDown' || e.key === '-') { run.answer--; setOut('rc', run.answer); e.preventDefault(); }
     else if (e.key === 'Enter') { e.preventDefault(); checkRun(); }
@@ -513,7 +614,7 @@
 
   C.register('count', {
     enter: function () { visible = true; document.body.classList.add('in-count'); if (step === 'learn') { stats.seenLearn = true; saveStats(); } render(); },
-    leave: function () { visible = false; document.body.classList.remove('in-count'); clearTimeout(timer); if (run.phase === 'flash') run.phase = 'setup'; },
+    leave: function () { visible = false; document.body.classList.remove('in-count'); clearTimeout(timer); if (run.phase === 'flash' || run.phase === 'cp') run.phase = 'setup'; },
   });
   root.Counting = { tag: tag, tagV: tagV, IDX: IDX, indexFor: indexFor, units: units, edgeAt: edgeAt, trueCount: trueCount, signed: signed, recordTable: recordTable, statsHtml: statsHtml, tray: tray };
 })(this);
