@@ -83,7 +83,6 @@
         '<div class="td-foot"><div class="placard"><small>' + pl[0] + '</small><b>' + pl[1] + '</b><small>' + pl[2] + '</small></div>' +
         '<div class="td-meta">' + (played ? played + ' rounds played' : 'Not played yet') + '<span class="td-go">Take a seat</span></div></div></a>';
     }).join('');
-    var open = C.openMistakes().length, learned = C.learnedCount(), slips = slipsHtml();
     $('lobby').innerHTML =
       '<section class="marquee"><div class="bulbs top">' + bulbs(24) + '</div>' +
         '<h1>Edge Up</h1><p class="marquee-sub">Know the odds. Shrink the edge. Then play.</p>' +
@@ -92,10 +91,7 @@
       dailyBanner() +
       '<section class="floor">' + cards + '</section>' +
       '<section class="club-row">' + clubCard() +
-        '<div class="practice"><h2>Learn from your mistakes</h2>' + slips +
-          (open ? '<p>' + (slips ? '<b>' + open + '</b> spot' + (open > 1 ? 's' : '') + ' waiting to replay, shuffled.' : 'You have <b>' + open + '</b> spot' + (open > 1 ? 's' : '') + ' where the math disagreed with you. Replay them, shuffled, and see if you\'d play them differently now.') + '</p><button class="btn primary" data-drill="">Practice ' + open + ' spot' + (open > 1 ? 's' : '') + '</button>'
-            : '<p>' + (learned ? 'Your practice pile is empty. You\'ve turned ' + learned + ' mistake' + (learned > 1 ? 's' : '') + ' into lessons.' : 'Every blackjack, Hold\'em, Three Card Poker or video poker decision the math disagrees with lands here, so you can try it again later.') + '</p>') +
-          '<p class="fair-link">Wondering if it\'s rigged? <button class="link" id="lobbyFair">See the fairness check</button></p></div>' +
+        practiceCard() +
       '</section>' +
       '<a class="ct-strip" href="#count"><div><h2>Card counting trainer</h2><p>Learn the Hi-Lo count the way pros practice it, then see how it fits into a real blackjack game: when to bet more, when to take insurance and which plays change with the count.</p></div>' +
         '<div class="ct-strip-tags"><span><b>+1</b>2 to 6</span><span><b>0</b>7 to 9</span><span><b>−1</b>10 to A</span></div>' +
@@ -105,12 +101,30 @@
       '<p class="feedback-line">Ideas or something broken? <button class="link" id="lobbyFeedback">Submit feedback here</button> or email <a href="mailto:feedback@edge-up.com">feedback@edge-up.com</a>.</p>' +
       '<p class="footnote">For learning and entertainment only. No real money is used or won. If gambling stops being fun, call 1-800-GAMBLER.<br>© ' + new Date().getFullYear() + ' Edge Up. All rights reserved. <a href="playbook/privacy.html">Privacy</a></p>';
     $('lobbyFair').onclick = function () { statsTab = 'fair'; openStats(); };
+    document.querySelectorAll('[data-prgame]').forEach(function (b) { b.onclick = function () { if (C.busy()) return; if (root.Drills) root.Drills.start(b.dataset.prgame); }; });
     var club = $('clubCard');
     club.onclick = function () { statsTab = 'all'; openStats(); };
     club.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); club.onclick(); } };
     $('lobbyFeedback').onclick = openFeedback;
     if (location.hash === '#feedback') { history.replaceState(null, '', '#lobby'); setTimeout(openFeedback, 50); }
     if (root.Drills) root.Drills.refresh();
+  }
+  var PR_GAMES = [['blackjack', 'Blackjack'], ['holdem', 'Hold\'em'], ['threecard', 'Three Card'], ['videopoker', 'Video Poker']];
+  function practiceCard() {
+    var open = C.openMistakes().length, learned = C.learnedCount(), slips = slipsHtml(), pl = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
+    var games = PR_GAMES.map(function (g) {
+      var n = C.openMistakes(g[0]).length;
+      return n ? '<button type="button" class="pr-game" data-prgame="' + g[0] + '" aria-label="Practice ' + pl(n, 'spot') + ' from ' + g[1] + '"><span>' + g[1] + '</span><b>' + n + '</b></button>'
+        : '<div class="pr-game is-clear"><span>' + g[1] + '</span><b>0</b></div>';
+    }).join('');
+    var body = open
+      ? (slips || '<p class="pr-note">Spots where the math disagreed with you. Replay them, shuffled, and see if you\'d play them differently now.</p>') +
+        '<div class="pr-foot"><button class="btn primary" data-drill="">Practice ' + pl(open, 'spot') + '</button><span>Shuffled, from every game</span></div>'
+      : '<p class="pr-note">' + (learned ? 'Your practice pile is empty. Every spot you missed, you\'ve since played right.' : 'Every blackjack, Hold\'em, Three Card Poker or video poker decision the math disagrees with lands here, so you can try it again later.') + '</p>';
+    return '<div class="practice"><h2>Learn from your mistakes</h2>' +
+      '<div class="pr-stats"><div><b>' + open + '</b><span>to replay</span></div><div><b>' + learned + '</b><span>turned into lessons</span></div></div>' +
+      '<div class="pr-games">' + games + '</div>' + body +
+      '<p class="fair-link">Wondering if it\'s rigged? <button class="link" id="lobbyFair">See the fairness check</button></p></div>';
   }
   function dailyBanner() {
     if (!root.Daily) return '';

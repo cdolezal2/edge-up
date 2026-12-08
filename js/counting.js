@@ -57,7 +57,8 @@
 
   // ---------- progress ----------
   var DEF = { run: { tries: 0, right: 0, hist: [] }, tc: { tries: 0, right: 0, recent: [], half: 0, leave: 0 }, idx: { tries: 0, right: 0, recent: [], by: {} },
-    table: { checks: 0, rcRight: 0, tcRight: 0, recent: [], plays: 0, playsRight: 0, bets: {}, ramp: 0, rampRight: 0 }, sims: 0, seenLearn: false };
+    table: { checks: 0, rcRight: 0, tcRight: 0, recent: [], plays: 0, playsRight: 0, bets: {}, ramp: 0, rampRight: 0 }, sims: 0, seenLearn: false,
+    goals: {}, runFree: false };
   var stats = C.load('count', {});
   Object.keys(DEF).forEach(function (k) {
     if (stats[k] === undefined || stats[k] === null) stats[k] = JSON.parse(JSON.stringify(DEF[k]));
@@ -93,7 +94,13 @@
       ['Deal the 1,000-shoe simulation', function () { return stats.sims > 0; }],
     ],
   };
-  function goalsDone(step) { return GOALS[step].filter(function (g) { return g[1](); }).length; }
+  // A goal stays reached once you reach it, even after the run or answer that earned it scrolls out of the history.
+  function goalOk(s, i) {
+    var k = s + i; if (stats.goals[k]) return true;
+    if (!GOALS[s][i][1]()) return false;
+    stats.goals[k] = 1; saveStats(); return true;
+  }
+  function goalsDone(s) { return GOALS[s].filter(function (g, i) { return goalOk(s, i); }).length; }
   function allGoals() { var n = 0, d = 0; Object.keys(GOALS).forEach(function (k) { n += GOALS[k].length; d += goalsDone(k); }); return { n: n, done: d }; }
 
   // Called by the blackjack table.
@@ -108,7 +115,8 @@
 
   // ---------- shell ----------
   var STEPS = [['learn', 'Learn the count'], ['run', 'Running count'], ['tc', 'True count and betting'], ['idx', 'Count plays'], ['table', 'In the game']];
-  var step = 'learn', visible = false, timer = null;
+  var step = C.load('ctStep', 'learn'), visible = false, timer = null;
+  if (!STEPS.some(function (s) { return s[0] === step; })) step = 'learn';
   function render() {
     if (!visible) return;
     var g = allGoals();
@@ -124,7 +132,10 @@
       '<p class="cr-foot">Practice tool only. Counting in your head is legal. Using a device to count at a casino table is not.</p>';
     wire();
   }
-  function goalList(s) { return '<ul class="cr-goals">' + GOALS[s].map(function (g) { var ok = g[1](); return '<li class="' + (ok ? 'ok' : '') + '"><i></i>' + g[0] + '</li>'; }).join('') + '</ul>'; }
+  function goalList(s) {
+    var cur = s === 'run' ? runGuide() : -1;
+    return '<ul class="cr-goals">' + GOALS[s].map(function (g, i) { var ok = goalOk(s, i); return '<li class="' + (ok ? 'ok' : i === cur ? 'cur' : '') + '"><i></i>' + g[0] + '</li>'; }).join('') + '</ul>';
+  }
   function dots(arr) { return arr.length ? '<div class="cr-dots" aria-label="Recent results">' + arr.slice(-20).map(function (x) { return '<i class="' + (x ? 'y' : 'n') + '"></i>'; }).join('') + '</div>' : ''; }
   function sideHtml() {
     var h = '<h3>Goals</h3>' + goalList(step);
@@ -166,10 +177,35 @@
   // ---------- 2. running count ----------
   var SPEEDS = [['Slow', 1200], ['Medium', 800], ['Fast', 500], ['Pro', 300]];
   var LENGTHS = [['10 cards', 10], ['20 cards', 20], ['Deck minus one', 51]];
-  var run = { ko: false, speed: 0, len: 0, per: 1, seq: [], missing: null, phase: 'setup', shown: 0, start: 0, answer: 0, time: 0 };
+  var saved = C.load('ctRun', {});
+  var run = { ko: !!saved.ko, speed: saved.speed || 0, len: saved.len || 0, per: saved.per === 2 ? 2 : 1, seq: [], missing: null, phase: 'setup', shown: 0, start: 0, answer: 0, time: 0, goal: -1 };
+  function saveRun() { C.save('ctRun', { ko: run.ko, speed: run.speed, len: run.len, per: run.per }); }
+  // Guided path: the five goals in order, each with its own settings. Then free practice with every setting.
+  var RUN_GOALS = [
+    { ko: false, len: 0, speed: 0, why: 'Ten cards, slow. Add +1 for 2 to 6, −1 for 10 to Ace, and nothing for 7, 8 and 9.' },
+    { ko: false, len: 1, speed: 1, why: 'Twice as many cards, a bit faster. Try canceling pairs: a 5 and a King together are 0.' },
+    { ko: false, len: 2, speed: 1, why: 'A whole deck with one card held back. A full deck counts to 0, so your final count names the missing card.' },
+    { ko: false, len: 2, speed: 2, why: 'The same deck at fast speed. This is close to the pace of a real table.' },
+    { ko: true, len: 1, speed: 1, why: 'Now the KO count: the 7 is +1 too, so a deck adds up to +4. Start at 0.' },
+  ];
+  function runGuide() { if (stats.runFree) return -1; for (var i = 0; i < RUN_GOALS.length; i++) if (!goalOk('run', i)) return i; return RUN_GOALS.length; }
+  function chips(g) { return '<div class="cr-chips"><span>' + (g.ko ? 'KO' : 'Hi-Lo') + '</span><span>' + LENGTHS[g.len][0] + '</span><span>' + SPEEDS[g.speed][0] + ' speed</span></div>'; }
   function seg(key, label, opts, cur) { return '<div class="cr-seg"><span>' + label + '</span><div>' + opts.map(function (o, i) { return '<button data-' + key + '="' + i + '" class="' + (i === cur ? 'on' : '') + '">' + o[0] + '</button>'; }).join('') + '</div></div>'; }
   function stepper(id, v) { return '<div class="cr-stepper"><button class="btn" data-' + id + '="-1" aria-label="Minus one">−</button><output id="' + id + 'Out">' + signed(v) + '</output><button class="btn" data-' + id + '="1" aria-label="Plus one">+</button></div>'; }
   function runHtml() {
+    var gi = runGuide();
+    if (run.phase === 'setup' && gi === RUN_GOALS.length) {
+      return '<div class="cr-panel cr-guide cr-alldone"><span class="cr-kicker">All 5 goals reached</span><h2>Want to keep training?</h2>' +
+        '<p>You\'ve counted a full deck at fast speed and tried the KO count. From here you pick the count, length, speed and how many cards flash at once. Your runs and best times keep saving.</p>' +
+        '<div class="cr-actions"><button class="btn primary" id="ctRunFree">Keep training</button><button class="btn" data-step="tc">Next step: true count</button></div></div>';
+    }
+    if (run.phase === 'setup' && gi >= 0) {
+      var G = RUN_GOALS[gi];
+      return '<div class="cr-panel cr-guide"><span class="cr-kicker">Goal ' + (gi + 1) + ' of ' + RUN_GOALS.length + '</span><h2>' + GOALS.run[gi][0] + '</h2>' +
+        '<p>' + G.why + '</p>' + chips(G) +
+        '<p class="cr-tip">Cards flash one at a time. Keep the count in your head and enter it at the end. Get it exactly right to reach the goal.</p>' +
+        '<div class="cr-pad cr-pad-idle"><button class="btn primary big" id="ctRunGo">Deal</button></div></div>';
+    }
     if (run.phase === 'setup') {
       return '<div class="cr-panel"><h2>Keep the running count</h2><p>Cards flash one at a time. Keep the Hi-Lo count in your head and enter it at the end.</p>' +
         seg('sys', 'Count', [['Hi-Lo'], ['KO']], run.ko ? 1 : 0) + seg('len', 'Length', LENGTHS, run.len) + seg('speed', 'Speed', SPEEDS, run.speed) + seg('per', 'Cards at once', [['One'], ['Two']], run.per - 1) +
@@ -190,10 +226,20 @@
     var list = run.seq.map(function (c) { rt += T(c); return '<div class="cr-rv">' + C.cardHtml(c, { cls: 'sm' }) + '<small>' + signed(rt) + '</small></div>'; }).join('');
     return '<div class="cr-panel"><div class="cr-result ' + (ok ? 'ok' : 'miss') + '"><b>' + signed(truth) + '</b><div><h2>' + (ok ? 'Right on.' : 'You had ' + signed(run.answer) + '.') + '</h2><p>' + run.seq.length + ' cards' + (run.ko ? ' with KO' : '') + ' at ' + SPEEDS[run.speed][0].toLowerCase() + ' speed, ' + (run.time / 1000).toFixed(1) + ' seconds.' +
       (run.missing !== null ? ' The held-back card was ' + ([6, 12].indexOf(run.missing >> 2) >= 0 ? 'an ' : 'a ') + RNAME[run.missing >> 2] + ', a ' + signed(T(run.missing)) + ' card, so 51 cards end at ' + signed((run.ko ? 4 : 0) - T(run.missing)) + '.' : '') + '</p></div></div>' +
-      '<div class="cr-actions"><button class="btn primary" id="ctRunAgain">Deal again</button><button class="btn" id="ctRunSetup">Change settings</button></div>' +
+      resultActions(ok) +
       '<details class="cr-replay"' + (ok ? '' : ' open') + '><summary>Running count, card by card</summary><div class="cr-rvs">' + list + '</div></details></div>';
   }
+  function resultActions(ok) {
+    if (run.goal < 0) return '<div class="cr-actions"><button class="btn primary" id="ctRunAgain">Deal again</button><button class="btn" id="ctRunSetup">Change settings</button></div>';
+    if (!ok) return '<p class="cr-line miss">Not quite. Goal ' + (run.goal + 1) + ' needs the exact count. Open the card-by-card count below to see where it slipped.</p><div class="cr-actions"><button class="btn primary" id="ctRunAgain">Try again</button></div>';
+    var gi = runGuide();
+    if (gi === RUN_GOALS.length) return '<p class="cr-line ok">Goal ' + (run.goal + 1) + ' reached. That\'s every running count goal.</p><div class="cr-actions"><button class="btn primary" id="ctRunSetup">See what\'s next</button></div>';
+    return '<p class="cr-line ok">Goal ' + (run.goal + 1) + ' reached. Next: ' + GOALS.run[gi][0].replace(/^\w/, function (c) { return c.toLowerCase(); }) + '.</p><div class="cr-actions"><button class="btn primary" id="ctRunNext">Next goal</button></div>';
+  }
   function startRun() {
+    var gi = runGuide(); run.goal = gi >= 0 && gi < RUN_GOALS.length ? gi : -1;
+    if (run.goal >= 0) { var G = RUN_GOALS[run.goal]; run.ko = G.ko; run.len = G.len; run.speed = G.speed; run.per = 1; }
+    else { var sv = C.load('ctRun', {}); run.ko = !!sv.ko; run.len = sv.len || 0; run.speed = sv.speed || 0; run.per = sv.per === 2 ? 2 : 1; }
     var deck = []; for (var i = 0; i < 52; i++) deck.push(i); C.shuffle(deck);
     var n = LENGTHS[run.len][1];
     run.missing = n === 51 ? deck[51] : null;
@@ -404,11 +450,13 @@
   function on(sel, fn) { document.querySelectorAll('#ctRoom ' + sel).forEach(function (b) { b.onclick = function () { fn(b); }; }); }
   function setOut(id, v) { var o = $(id + 'Out'); if (o) o.textContent = signed(v); }
   function wire() {
-    on('[data-step]', function (b) { clearTimeout(timer); if (run.phase === 'flash') run.phase = 'setup'; step = b.dataset.step; if (step === 'learn') { stats.seenLearn = true; saveStats(); } render(); window.scrollTo(0, 0); });
-    on('[data-len]', function (b) { run.len = +b.dataset.len; render(); });
-    on('[data-sys]', function (b) { run.ko = b.dataset.sys === '1'; render(); });
-    on('[data-speed]', function (b) { run.speed = +b.dataset.speed; render(); });
-    on('[data-per]', function (b) { run.per = +b.dataset.per + 1; render(); });
+    on('[data-step]', function (b) { clearTimeout(timer); if (run.phase === 'flash') run.phase = 'setup'; step = b.dataset.step; C.save('ctStep', step); if (step === 'learn') { stats.seenLearn = true; saveStats(); } render(); window.scrollTo(0, 0); });
+    on('[data-len]', function (b) { run.len = +b.dataset.len; saveRun(); render(); });
+    on('[data-sys]', function (b) { run.ko = b.dataset.sys === '1'; saveRun(); render(); });
+    on('[data-speed]', function (b) { run.speed = +b.dataset.speed; saveRun(); render(); });
+    on('[data-per]', function (b) { run.per = +b.dataset.per + 1; saveRun(); render(); });
+    on('#ctRunFree', function () { stats.runFree = true; saveStats(); var sv = C.load('ctRun', {}); run.ko = !!sv.ko; run.len = sv.len || 0; run.speed = sv.speed || 0; run.per = sv.per === 2 ? 2 : 1; run.phase = 'setup'; render(); });
+    on('#ctRunNext', function () { run.phase = 'setup'; render(); });
     on('#ctRunGo', startRun); on('#ctRunAgain', startRun);
     on('#ctRunStop', function () { clearTimeout(timer); run.phase = 'setup'; render(); });
     on('#ctRunSetup', function () { run.phase = 'setup'; render(); });
