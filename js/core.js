@@ -166,6 +166,7 @@
       history.replaceState(null, '', '#' + current); return;
     }
     if (current && games[current] && games[current].leave) games[current].leave();
+    if (current !== name && $('modal').open) closeModal(); // a dialog belongs to the screen that opened it
     // Stepping out to practice mistakes and back to the same table keeps the table's session going.
     // A new session (coming in from the lobby) starts at a cleared table: no cards or chips left from last time.
     var keep = name === 'practice' || (current === 'practice' && session && session.game === name);
@@ -242,8 +243,11 @@
   function firstVisitGuide(game) {
     var seen = load('seenGuides', {});
     if (seen[game] || !guides[game]) return;
-    seen[game] = 1; save('seenGuides', seen);
-    setTimeout(function () { if (!$('modal').open) showGuide(game); }, 250);
+    // Only if you're still at that table: passing through on the way elsewhere shouldn't leave its guide open.
+    setTimeout(function () {
+      if ((location.hash || '').slice(1) !== game || $('modal').open) return;
+      seen[game] = 1; save('seenGuides', seen); showGuide(game);
+    }, 250);
   }
 
   // ---------- backup ----------

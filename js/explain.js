@@ -26,7 +26,7 @@
         if (weakUp) return 'The dealer shows a ' + U + ' and must keep hitting until 17. They bust ' + pct(db) + ' of the time. If you hit your ' + t + ', ' + pct(bust1) + ' of cards bust you. Let the dealer take that risk instead.';
         return 'Standing on ' + t + ' wins ' + pct(s.win) + ' of the time. Hitting would bust you ' + pct(bust1) + ' of the time without improving your chances enough.';
       case 'hit':
-        if (!st.soft && t <= 11) return 'No card can bust a ' + t + ', so taking a card can only help.';
+        if (!st.soft && t <= 11) return 'No card can bust ' + (t === 8 || t === 11 ? 'an ' : 'a ') + t + ', so taking a card can only help.';
         if (st.soft) return 'A soft ' + t + ' can\'t bust on the next card because the Ace just drops to 1. Standing would only win ' + pct(s.win) + ' of the time, so take the free card.';
         var cmp = h.lose < s.lose
           ? 'Hitting, you lose ' + pct(h.lose) + ' of the time; standing, you lose ' + pct(s.lose) + '.'
