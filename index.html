@@ -28,8 +28,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&display=swap">
-<link rel="stylesheet" href="css/style.css?v=51">
-<link rel="stylesheet" href="css/games.css?v=51">
+<link rel="stylesheet" href="css/style.css?v=52">
+<link rel="stylesheet" href="css/games.css?v=52">
 </head>
 <body>
 <header class="topbar">
@@ -193,11 +193,10 @@
     <div class="action-row" id="heActions" hidden>
       <button class="btn" id="heFold">Fold</button>
       <button class="btn" id="heCall">Check</button>
-      <div class="raise-box">
-        <input type="range" id="heRaiseSlider" min="0" max="100" step="1" aria-label="Raise amount">
-        <div class="raise-presets"><button class="link" data-pre="0.5">½ pot</button><button class="link" data-pre="1">Pot</button><button class="link" data-pre="all">All-in</button></div>
+      <div class="he-raise-wrap">
+        <button class="btn primary" id="heRaise" aria-haspopup="dialog" aria-expanded="false">Raise</button>
+        <div class="he-raise-pop" id="heRaisePop" role="dialog" aria-label="Raise amount" hidden></div>
       </div>
-      <button class="btn primary" id="heRaise">Raise</button>
     </div>
   </footer>
 </section>
@@ -345,26 +344,26 @@
   <form method="dialog"><button class="btn">Got it</button></form>
 </dialog>
 
-<script src="js/core.js?v=51"></script>
-<script src="js/engine.js?v=51"></script>
-<script src="js/explain.js?v=51"></script>
-<script src="js/app.js?v=51"></script>
-<script src="js/roulette.js?v=51"></script>
-<script src="js/craps.js?v=51"></script>
-<script src="js/poker-eval.js?v=51"></script>
-<script src="js/holdem.js?v=51"></script>
-<script src="js/threecard.js?v=51"></script>
-<script src="js/baccarat.js?v=51"></script>
-<script src="js/vp-engine.js?v=51"></script>
-<script src="js/videopoker.js?v=51"></script>
-<script src="js/daily.js?v=51"></script>
-<script src="js/counting.js?v=51"></script>
-<script src="js/shoesim.js?v=51"></script>
-<script src="js/journey.js?v=51"></script>
-<script src="js/sidebets.js?v=51"></script>
-<script src="js/guides.js?v=51"></script>
-<script src="js/drills.js?v=51"></script>
-<script src="js/lobby.js?v=51"></script>
+<script src="js/core.js?v=52"></script>
+<script src="js/engine.js?v=52"></script>
+<script src="js/explain.js?v=52"></script>
+<script src="js/app.js?v=52"></script>
+<script src="js/roulette.js?v=52"></script>
+<script src="js/craps.js?v=52"></script>
+<script src="js/poker-eval.js?v=52"></script>
+<script src="js/holdem.js?v=52"></script>
+<script src="js/threecard.js?v=52"></script>
+<script src="js/baccarat.js?v=52"></script>
+<script src="js/vp-engine.js?v=52"></script>
+<script src="js/videopoker.js?v=52"></script>
+<script src="js/daily.js?v=52"></script>
+<script src="js/counting.js?v=52"></script>
+<script src="js/shoesim.js?v=52"></script>
+<script src="js/journey.js?v=52"></script>
+<script src="js/sidebets.js?v=52"></script>
+<script src="js/guides.js?v=52"></script>
+<script src="js/drills.js?v=52"></script>
+<script src="js/lobby.js?v=52"></script>
 <script>Core.init();</script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "bebd609c9a054d3ebefaa47c9a593c19"}'></script><!-- End Cloudflare Web Analytics -->
 </body>

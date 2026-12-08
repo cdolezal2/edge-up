@@ -12,7 +12,8 @@
   var BOT_NAMES = ['Ava', 'Ben', 'Cruz', 'Dana', 'Eli', 'Faye', 'Gus', 'Hana', 'Ike', 'Jo', 'Kai', 'Lou', 'Mo', 'Nia', 'Oz', 'Pia'];
   var SUIT = ['♠︎', '♥︎', '♦︎', '♣︎'], SUIT_COLOR = ['black', 'red', 'red', 'black'];
 
-  var cfg = Object.assign({ stakes: 0, opponents: 5, buyin: 200 }, C.load('heCfg', {}));
+  var DEFAULT_BUYIN = 100;
+  var cfg = Object.assign({ stakes: 0, opponents: 5, buyin: DEFAULT_BUYIN }, C.load('heCfg', {}));
   var T = null; // table state while seated
   var visible = false, busy = false, waiting = false, handOver = true, prevBets = [];
   var PHONE = window.matchMedia ? window.matchMedia('(max-width: 560px)') : { matches: false };
@@ -57,7 +58,7 @@
   function canAct(s) { return inHand(s) && !s.allIn; }
 
   async function startHand() {
-    if (!T || busy) return;
+    if (!T || busy || !handOver) return; // never deal twice (a double tap on Deal next hand)
     var st = stakes();
     // replace busted computer players, check your stack
     T.seats.forEach(function (s, i) { if (s.bot && s.stack < st.bb) T.seats[i] = newBot(i); });
@@ -69,7 +70,7 @@
     T.chipsAtStart = T.seats.reduce(function (a, x) { return a + x.stack; }, 0);
     T.button = next(T.button);
     var n = T.seats.length, sbI = n === 2 ? T.button : next(T.button), bbI = next(sbI);
-    T.sbI = sbI; T.bbI = bbI; T.street = 'preflop';
+    T.sbI = sbI; T.bbI = bbI; T.street = 'preflop'; T.trail = [];
     T.log = 'New hand. ' + T.seats[T.button].name + (T.seats[T.button].bot ? ' has' : ' have') + ' the dealer button.';
     syncWallet(); render(); await C.sleep(600);
     // The two seats left of the button post the blinds: forced bets that start the pot.
@@ -179,14 +180,15 @@
     size = Math.max(size, T.currentBet + T.minRaise);
     return Math.min(size, s.bet + s.stack);
   }
+  // Each advice carries why: open, 3bet, value, semi (semi-bluff), control (keep the pot small), price (pot odds), weak.
   function recommend(s, sit) {
     var st = stakes(), free = sit.toCall === 0, raiseTo = raiseSize(s);
     var canRaise = s.stack > sit.toCall;
     if (T.street === 'preflop') {
       var unopened = T.currentBet <= st.bb;
-      if (sit.tier <= 2) return canRaise ? { id: 'raise', to: raiseTo } : { id: 'call' };
+      if (sit.tier <= 2) return canRaise ? { id: 'raise', to: raiseTo, why: unopened ? 'open' : '3bet' } : { id: 'call', why: 'price' };
       if (sit.tier === 3) {
-        if (unopened) return canRaise && (sit.late || !free) ? { id: 'raise', to: raiseTo } : free ? { id: 'check' } : { id: 'call' };
+        if (unopened) return canRaise && (sit.late || !free) ? { id: 'raise', to: raiseTo, why: 'open' } : free ? { id: 'check' } : { id: 'call' };
         return sit.eq.equity >= sit.potOdds ? { id: 'call' } : { id: 'fold' };
       }
       if (free) return { id: 'check' };
@@ -195,10 +197,16 @@
       if (sit.tier === 4) return (sit.late || sit.opps <= 2) && cheap ? { id: 'call' } : { id: 'fold' };
       return sit.opps <= 2 && cheap ? { id: 'call' } : { id: 'fold' };
     }
-    if (free) return sit.rel > 1.5 && canRaise ? { id: 'raise', to: raiseTo } : { id: 'check' };
-    if (sit.eq.equity < sit.potOdds) return { id: 'fold' };
-    if (sit.rel > 1.8 && canRaise) return { id: 'raise', to: raiseTo };
-    return { id: 'call' };
+    var o = T.board.length < 5 ? P.outs(s.cards, T.board) : null, outs = o ? o.total : 0;
+    if (free) {
+      if (sit.rel > 1.3 && canRaise) return { id: 'raise', to: raiseTo, why: 'value' };
+      if (outs >= 8 && sit.opps <= 2 && canRaise) return { id: 'raise', to: raiseTo, why: 'semi' };
+      return { id: 'check', why: 'control' };
+    }
+    if (sit.eq.equity < sit.potOdds) return { id: 'fold', why: 'price' };
+    if (sit.rel > 1.8 && canRaise) return { id: 'raise', to: raiseTo, why: 'value' };
+    if (outs >= 12 && sit.opps <= 2 && canRaise && T.board.length === 3) return { id: 'raise', to: raiseTo, why: 'semi' };
+    return { id: 'call', why: 'control' };
   }
 
   function botAct(s) {
@@ -464,28 +472,37 @@
   // ---------- sitting down ----------
   function openSetup() {
     if (T) return;
-    var draft = { stakes: cfg.stakes, opponents: cfg.opponents, buy: 'max' };
+    function defAmt(i) { var st = STAKES[i]; return Math.max(st.min, Math.min(st.max, DEFAULT_BUYIN)); }
+    var draft = { stakes: cfg.stakes, opponents: cfg.opponents, amt: defAmt(cfg.stakes) };
     function body() {
-      var st = STAKES[draft.stakes], buys = { min: st.min, half: st.max / 2, max: st.max };
-      var amt = Math.min(buys[draft.buy], wallet.balance);
+      var st = STAKES[draft.stakes], amt = Math.min(draft.amt, wallet.balance);
+      var presets = [st.min, DEFAULT_BUYIN, st.max / 2, st.max].filter(function (v, i, a) { return v >= st.min && v <= st.max && a.indexOf(v) === i; }).sort(function (x, y) { return x - y; });
       return '<h2>Take a seat</h2><p class="situation">No-limit Texas Hold\'em against computer players. Your buy-in comes out of your bankroll and goes back when you leave the table.</p>' +
         '<div class="he-setup"><div class="he-field"><span>Stakes (small blind / big blind)</span><div class="seg">' + STAKES.map(function (x, i) { return '<button type="button" data-st="' + i + '" class="' + (i === draft.stakes ? 'on' : '') + '">' + money(x.sb) + '/' + money(x.bb) + '</button>'; }).join('') + '</div></div>' +
         '<div class="he-field"><span>Opponents</span><div class="seg">' + [1, 2, 3, 4, 5, 6, 7, 8].map(function (k) { return '<button type="button" data-op="' + k + '" class="' + (k === draft.opponents ? 'on' : '') + '">' + k + '</button>'; }).join('') + '</div></div>' +
-        '<div class="he-field"><span>Buy-in</span><div class="seg">' + [['min', 'Minimum'], ['half', 'Half'], ['max', 'Maximum']].map(function (b) { return '<button type="button" data-buy="' + b[0] + '" class="' + (b[0] === draft.buy ? 'on' : '') + '">' + b[1] + ' ' + money(buys[b[0]]) + '</button>'; }).join('') + '</div>' +
-        '<small>' + Math.round(buys[draft.buy] / st.bb) + ' big blinds.' + (amt < buys[draft.buy] ? ' Your bankroll covers ' + money(amt) + '.' : '') + '</small></div></div>' + setupBlurb();
+        '<div class="he-field"><span>Buy-in (' + money(st.min) + ' to ' + money(st.max) + ')</span><div class="seg">' + presets.map(function (v) { return '<button type="button" data-buy="' + v + '" class="' + (v === draft.amt ? 'on' : '') + '">' + money(v) + '</button>'; }).join('') + '</div>' +
+        '<div class="he-add-row"><span>$</span><input id="heBuyIn" type="number" inputmode="numeric" min="' + st.min + '" max="' + st.max + '" step="1" value="' + draft.amt + '" aria-label="Buy-in amount"></div>' +
+        '<small id="heBuyNote">' + buyNote(st, draft.amt) + '</small></div></div>' + setupBlurb();
+    }
+    function buyNote(st, v) {
+      if (!(v >= st.min)) return 'The minimum here is ' + money(st.min) + '.';
+      if (v > st.max) return 'The maximum here is ' + money(st.max) + '.';
+      return Math.floor(v / st.bb) + ' big blinds.' + (v > wallet.balance ? ' Your bankroll only covers ' + money(wallet.balance) + '.' : '');
     }
     function paint() {
       $('modalBody').innerHTML = body();
-      $('modalBody').querySelectorAll('[data-st]').forEach(function (b) { b.onclick = function () { draft.stakes = +b.dataset.st; paint(); }; });
+      $('modalBody').querySelectorAll('[data-st]').forEach(function (b) { b.onclick = function () { draft.stakes = +b.dataset.st; draft.amt = defAmt(draft.stakes); paint(); }; });
+      $('heBuyIn').oninput = function () { var st = STAKES[draft.stakes]; draft.amt = Math.floor(+this.value || 0); $('heBuyNote').textContent = buyNote(st, draft.amt); $('modalBody').querySelectorAll('[data-buy]').forEach(function (b) { b.classList.toggle('on', +b.dataset.buy === draft.amt); }); };
       $('modalBody').querySelectorAll('[data-op]').forEach(function (b) { b.onclick = function () { draft.opponents = +b.dataset.op; paint(); }; });
-      $('modalBody').querySelectorAll('[data-buy]').forEach(function (b) { b.onclick = function () { draft.buy = b.dataset.buy; paint(); }; });
+      $('modalBody').querySelectorAll('[data-buy]').forEach(function (b) { b.onclick = function () { draft.amt = +b.dataset.buy; paint(); }; });
     }
     C.openModal(body(), '<button class="btn primary" id="heSitGo">Sit down</button> <button class="link" id="heSitLater">Not now</button>');
     paint();
     $('heSitLater').onclick = function () { C.closeModal(); };
     $('heSitGo').onclick = function () {
-      var st = STAKES[draft.stakes], buys = { min: st.min, half: st.max / 2, max: st.max };
-      cfg.stakes = draft.stakes; cfg.opponents = draft.opponents; cfg.buyin = Math.min(buys[draft.buy], wallet.balance); C.save('heCfg', cfg);
+      var st = STAKES[draft.stakes], want = Math.min(st.max, draft.amt);
+      if (!(want >= st.min)) { C.toast('The buy-in here is ' + money(st.min) + ' to ' + money(st.max) + '.', 'bad'); return; }
+      cfg.stakes = draft.stakes; cfg.opponents = draft.opponents; cfg.buyin = Math.min(want, wallet.balance); C.save('heCfg', cfg);
       if (cfg.buyin < st.min) { C.toast('You need at least ' + money(st.min) + ' to sit at this table.', 'bad'); return; }
       C.closeModal(); sitDown();
     };
@@ -542,28 +559,75 @@
     $('heFold').disabled = toCall === 0; // never fold when you can check for free
     $('heCall').textContent = toCall === 0 ? 'Check' : toCall >= s.stack ? 'Call all-in ' + money(s.stack) : 'Call ' + money(toCall);
     var canRaise = s.stack > toCall;
-    var slider = $('heRaiseSlider');
-    slider.min = minTo; slider.max = maxTo; slider.step = 1;
-    if (!slider.dataset.touched || +slider.value < minTo || +slider.value > maxTo) slider.value = rec.id === 'raise' ? rec.to : minTo;
+    if (T.street && !T.trail.some(function (x) { return x.street === T.street; })) {
+      var o0 = T.board.length && T.board.length < 5 ? P.outs(s.cards, T.board) : null;
+      T.trail.push({ street: T.street, eq: sit.eq.equity, opps: sit.opps, made: T.board.length ? P.category(P.evaluate(s.cards.concat(T.board))) : -1, madeName: T.board.length ? P.describe(P.evaluate(s.cards.concat(T.board))) : '', outs: o0 ? o0.total : 0 });
+    }
+    raiseCtx = { minTo: minTo, maxTo: maxTo, rec: rec, val: rec.id === 'raise' ? rec.to : minTo };
+    closeRaise();
     $('heRaise').disabled = !canRaise;
-    slider.disabled = !canRaise;
-    updateRaiseLabel();
+    $('heRaise').textContent = maxTo <= T.currentBet || minTo >= maxTo ? 'All-in ' + money(maxTo) : T.currentBet ? 'Raise' : 'Bet';
     var show = C.hints();
     [['heFold', 'fold'], ['heCall', toCall ? 'call' : 'check'], ['heRaise', 'raise']].forEach(function (p) { $(p[0]).classList.toggle('suggested', show && rec.id === p[1]); });
-    if (show && rec.id === 'raise') { slider.value = rec.to; updateRaiseLabel(); }
     renderCoach(sit, rec);
   }
-  function updateRaiseLabel() {
-    var v = +$('heRaiseSlider').value, s = you();
-    $('heRaise').textContent = v >= s.bet + s.stack ? 'All-in ' + money(v) : (T.currentBet ? 'Raise to ' : 'Bet ') + money(v);
+
+  // ---------- the raise pop-up: quick sizes, or type an exact amount ----------
+  var raiseCtx = null;
+  function raiseSizes() {
+    var s = you(), st = stakes(), c = raiseCtx, toCall = T.currentBet - s.bet, potAfter = pot() + toCall, out = [];
+    function add(label, v) { v = Math.round(v); v = Math.max(c.minTo, Math.min(c.maxTo, v)); if (!out.some(function (o) { return o.v === v; })) out.push({ label: label, v: v }); }
+    if (T.street === 'preflop' && T.currentBet <= st.bb) { add('2.5 BB', st.bb * 2.5); add('3 BB', st.bb * 3); add('4 BB', st.bb * 4); }
+    else if (T.street === 'preflop') { add('Min', c.minTo); add('3× raise', T.currentBet * 3); add('4× raise', T.currentBet * 4); }
+    else { add('½ pot', T.currentBet + potAfter * 0.5); add('⅔ pot', T.currentBet + potAfter * 0.66); add('Pot', T.currentBet + potAfter); }
+    add('All-in', c.maxTo);
+    return out.sort(function (a, b) { return a.v - b.v; });
   }
+  function raiseNote(v) {
+    var s = you(), toCall = T.currentBet - s.bet, potBefore = pot() + toCall, put = v - T.currentBet;
+    if (put <= 0) return '';
+    var need = (v - T.currentBet) / (pot() + (v - s.bet) + (v - T.currentBet));
+    return (T.street === 'preflop' ? Math.round(v / stakes().bb * 10) / 10 + ' big blinds. ' : Math.round(put / potBefore * 100) + '% of the pot. ') + 'Anyone calling needs to win ' + C.pct(need) + ' of the time.';
+  }
+  function paintRaise() {
+    var pop = $('heRaisePop'), c = raiseCtx, s = you(), show = C.hints() && c.rec.id === 'raise';
+    var verb = function (v) { return v >= c.maxTo ? 'All-in ' + money(v) : (T.currentBet ? 'Raise to ' : 'Bet ') + money(v); };
+    pop.innerHTML = '<div class="hrp-head"><b>' + (T.currentBet ? 'Raise to' : 'Bet') + '</b><button class="hrp-x" id="hrpClose" aria-label="Close">×</button></div>' +
+      '<div class="hrp-sizes">' + raiseSizes().map(function (o) { return '<button type="button" data-v="' + o.v + '" class="' + (o.v === c.val ? 'on' : '') + '"><span>' + o.label + '</span><b>' + money(o.v) + '</b>' + (show && o.v === c.rec.to ? '<i>Coach</i>' : '') + '</button>'; }).join('') +
+      (show && !raiseSizes().some(function (o) { return o.v === c.rec.to; }) ? '<button type="button" data-v="' + c.rec.to + '" class="' + (c.rec.to === c.val ? 'on' : '') + '"><span>Coach</span><b>' + money(c.rec.to) + '</b></button>' : '') + '</div>' +
+      '<div class="hrp-entry"><button type="button" class="btn" id="hrpMinus" aria-label="Less">−</button><label><span>$</span><input id="hrpAmt" type="number" inputmode="numeric" min="' + c.minTo + '" max="' + c.maxTo + '" step="1" value="' + c.val + '" aria-label="Amount"></label><button type="button" class="btn" id="hrpPlus" aria-label="More">+</button></div>' +
+      '<small class="hrp-note" id="hrpNote">' + raiseNote(c.val) + '</small><small class="hrp-range">From ' + money(c.minTo) + ' to ' + money(c.maxTo) + (s.stack ? '' : '') + '</small>' +
+      '<button class="btn primary hrp-go" id="hrpGo">' + verb(c.val) + '</button>';
+    function setVal(v, fromInput) {
+      c.val = v; var ok = v >= c.minTo && v <= c.maxTo;
+      if (!fromInput) $('hrpAmt').value = v;
+      $('hrpGo').disabled = !ok; $('hrpGo').textContent = ok ? verb(v) : 'Enter ' + money(c.minTo) + ' to ' + money(c.maxTo);
+      $('hrpNote').textContent = ok ? raiseNote(v) : v < c.minTo ? 'The smallest raise allowed is to ' + money(c.minTo) + '.' : 'You only have ' + money(c.maxTo) + ' in total.';
+      pop.querySelectorAll('[data-v]').forEach(function (b) { b.classList.toggle('on', +b.dataset.v === v); });
+    }
+    pop.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { setVal(+b.dataset.v); }; });
+    var step = stakes().bb;
+    $('hrpMinus').onclick = function () { setVal(Math.max(c.minTo, Math.min(c.maxTo, (Math.ceil(c.val / step) - 1) * step))); };
+    $('hrpPlus').onclick = function () { setVal(Math.min(c.maxTo, Math.max(c.minTo, (Math.floor(c.val / step) + 1) * step))); };
+    $('hrpAmt').oninput = function () { setVal(Math.floor(+this.value || 0), true); };
+    $('hrpAmt').onkeydown = function (e) { if (e.key === 'Enter' && !$('hrpGo').disabled) $('hrpGo').click(); };
+    $('hrpClose').onclick = closeRaise;
+    $('hrpGo').onclick = function () { var v = c.val; closeRaise(); act('raise', v); };
+  }
+  function openRaise() {
+    if (!raiseCtx || $('heRaise').disabled) return;
+    if (raiseCtx.minTo >= raiseCtx.maxTo) { act('raise', raiseCtx.maxTo); return; } // only all-in is left
+    var pop = $('heRaisePop'); pop.hidden = false; $('heRaise').setAttribute('aria-expanded', 'true'); paintRaise();
+    var inp = $('hrpAmt'); if (inp && !PHONE.matches) { inp.focus(); inp.select(); }
+  }
+  function closeRaise() { var pop = $('heRaisePop'); if (pop && !pop.hidden) { pop.hidden = true; $('heRaise').setAttribute('aria-expanded', 'false'); } }
 
   function renderCoach(sit, rec) {
     var el = $('heCoach');
     if (!C.teach() || !T) { el.hidden = true; return; }
     if (!sit) {
       el.hidden = false;
-      el.innerHTML = '<div class="coach-head"><span class="rec">Hand over</span></div><p>' + T.log + '</p>' + (T.rake ? '<p class="ins">The casino took ' + money(T.rake) + ' from that pot. That rake is how a poker room makes money, so it\'s the "house edge" you face here.</p>' : '');
+      el.innerHTML = '<div class="coach-head"><span class="rec">Hand over</span></div><p>' + T.log + '</p>' + trailHtml(true) + (T.rake ? '<p class="ins">The casino took ' + money(T.rake) + ' from that pot. That rake is how a poker room makes money, so it\'s the "house edge" you face here.</p>' : '');
       return;
     }
     el.hidden = false;
@@ -583,23 +647,53 @@
     }
     if (!tell) { /* suggestions off: show the numbers, the player decides */ }
     else if (T.street === 'preflop') html += '<p><b>' + code + '</b> is a ' + tierName.toLowerCase() + ' starting hand. ' + ({ 1: 'Raise from any seat.', 2: 'Raise from any seat; you can call a raise.', 3: 'Good to play, especially from late position (near the dealer button).', 4: 'Only play cheaply from late position.', 5: 'Fold unless you\'re in the big blind and can check for free.' })[sit.tier] + (sit.late ? ' You\'re in late position, which lets you act after most players.' : '') + '</p>';
-    else if (rec.id === 'raise') html += '<p>You\'re well ahead of an average hand here. Bet so worse hands pay you, and make draws pay to chase.</p>';
+    if (T.street !== 'preflop') html += trailHtml(false);
+    if (tell) html += raiseAdvice(sit, rec);
     html += '<p class="ins">Odds assume opponents could hold any two cards. Someone who bets big usually has a real hand, so be more careful against heavy action.</p>';
     el.innerHTML = html;
+  }
+
+  // How your chance has moved street by street, and why.
+  var STREET = { preflop: 'Before the flop', flop: 'Flop', turn: 'Turn', river: 'River' };
+  function trailHtml(done) {
+    var tr = T && T.trail; if (!tr || tr.length < (done ? 1 : 2)) return '';
+    var rows = tr.map(function (x, i) {
+      var prev = tr[i - 1], d = prev ? x.eq - prev.eq : 0, why = [];
+      if (prev) {
+        if (x.made > prev.made && x.made >= 1) why.push('you made ' + x.madeName.toLowerCase());
+        else if (prev.made >= 1 && x.made === prev.made && d < -0.04) why.push('the board helped other hands more than yours');
+        if (x.opps < prev.opps) why.push((prev.opps - x.opps) + ' fewer opponent' + (prev.opps - x.opps > 1 ? 's' : ''));
+        if (x.outs >= 8 && !why.length) why.push('you picked up a draw (' + x.outs + ' outs)');
+        if (!why.length) why.push(d > 0.02 ? 'the card helped you' : d < -0.02 ? 'the card didn\'t help, and one fewer card to come' : 'little changed');
+      } else why.push(x.opps + ' opponent' + (x.opps > 1 ? 's' : '') + ', any two cards');
+      return '<li><span>' + STREET[x.street] + '</span><b>' + C.pct(x.eq) + '</b>' + (prev ? '<em class="' + (d >= 0 ? 'up' : 'down') + '">' + (d >= 0 ? '+' : '−') + Math.round(Math.abs(d) * 100) + '</em>' : '<em></em>') + '<small>' + why.join(', ') + '</small></li>';
+    }).join('');
+    return '<div class="he-trail"><b>How your chance has moved</b><ul>' + rows + '</ul><small>Your chance rises when cards help you or players fold, and falls when the board helps more hands than yours. Draws lose value as fewer cards are left to come.</small></div>';
+  }
+  // When and how big to raise, for this spot.
+  function raiseAdvice(sit, rec) {
+    var st = stakes(), s = you(), p = pot() + sit.toCall, why = rec.why, o = T.board.length && T.board.length < 5 ? P.outs(s.cards, T.board) : null;
+    var size = rec.to ? rec.to - T.currentBet : 0, need = size ? size / (p + 2 * size) : 0;
+    var h = '<div class="he-raise-tip"><b>' + (rec.id === 'raise' ? 'Why raise, and how much' : 'Why not raise') + '</b><p>';
+    if (why === 'open') h += 'Nobody has raised yet, so open with a raise to about 3 big blinds (' + money(st.bb * 3) + '), plus one more big blind for each player who just called. Raising instead of calling can win the blinds right away and gives you the lead in the hand.';
+    else if (why === '3bet') h += 'Someone raised and your hand is strong enough to re-raise (a "3-bet"). Make it about 3 times their raise (' + money(rec.to) + '). Calling lets worse hands see a cheap flop.';
+    else if (why === 'value') h += 'You\'re ahead of most hands that would call. Bet about two thirds of the pot (' + money(rec.to) + '): worse hands still pay you, and anyone chasing a draw has to win ' + C.pct(need) + ' of the time to call, more than a one-card draw usually has.';
+    else if (why === 'semi') h += 'A semi-bluff: you\'re not ahead yet, but with ' + (o ? o.total : 'many') + ' outs you hit often, and a bet can also make them fold now. It works best against one or two players. Bet ' + money(rec.to) + '.';
+    else if (rec.id === 'raise') h += 'Raise to ' + money(rec.to) + '.';
+    else if (T.street === 'preflop') h += rec.id === 'fold' ? 'This hand loses money when you put chips in from here. Raising it only builds a pot you\'re likely to lose.' : 'This hand plays best cheaply. Raise with your strongest hands so the raise means something.';
+    else if (rec.id === 'fold') h += 'Your chance is below what the price needs. Raising as a bluff rarely works against several players.';
+    else h += 'A middle-strength hand: raising mostly gets called by better hands and folds out worse ones. ' + (rec.id === 'check' ? 'Checking' : 'Calling') + ' keeps the pot small.';
+    return h + '</p><small>Sizing rule of thumb: 3 big blinds to open, 3× a raise to re-raise, ½ to ¾ of the pot after the flop.</small></div>';
   }
 
   // ---------- wiring ----------
   $('heFold').onclick = function () { act('fold'); };
   $('heCall').onclick = function () { act(you() && T.currentBet - you().bet > 0 ? 'call' : 'check'); };
-  $('heRaise').onclick = function () { act('raise', +$('heRaiseSlider').value); };
-  $('heRaiseSlider').oninput = function () { this.dataset.touched = '1'; updateRaiseLabel(); };
-  document.querySelectorAll('#heActions [data-pre]').forEach(function (b) {
-    b.onclick = function () {
-      var s = you(), sl = $('heRaiseSlider'), p = pot() + (T.currentBet - s.bet), v;
-      if (b.dataset.pre === 'all') v = s.bet + s.stack; else v = T.currentBet + Math.round(p * +b.dataset.pre);
-      sl.value = Math.max(+sl.min, Math.min(+sl.max, v)); sl.dataset.touched = '1'; updateRaiseLabel();
-    };
-  });
+  $('heRaise').onclick = function (e) { e.stopPropagation(); if ($('heRaisePop').hidden) openRaise(); else closeRaise(); };
+  $('heRaisePop').addEventListener('click', function (e) { e.stopPropagation(); });
+  document.addEventListener('click', closeRaise);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('heRaisePop').hidden) { closeRaise(); $('heRaise').focus(); } });
+  $('heFold').addEventListener('click', closeRaise); $('heCall').addEventListener('click', closeRaise);
   $('heLeave').onclick = leaveTable;
   $('heRanks').onclick = function () {
     C.openModal('<h2>Poker hand rankings</h2><p>Best to worst. Your best five cards out of seven count.</p><ol class="ranks">' +
