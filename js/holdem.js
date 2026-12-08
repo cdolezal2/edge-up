@@ -15,6 +15,10 @@
   var DEFAULT_BUYIN = 100;
   var cfg = Object.assign({ stakes: 0, opponents: 5, buyin: DEFAULT_BUYIN }, C.load('heCfg', {}));
   var T = null; // table state while seated
+  // Every hand gets an id. Async steps (dealing, the betting loop, streets, showdown) check it after each
+  // pause and stop if a newer hand or a new table has started, so two loops can never deal into one board.
+  var handSeq = 0, looping = 0;
+  function stale(id, t) { return id !== handSeq || T !== t || !T; }
   var visible = false, busy = false, waiting = false, handOver = true, prevBets = [];
   var PHONE = window.matchMedia ? window.matchMedia('(max-width: 560px)') : { matches: false };
 
@@ -40,7 +44,7 @@
     T = { stakesIdx: cfg.stakes, seats: [seat('You', amt, false)], button: 0, board: [], deck: [], street: '', currentBet: 0, minRaise: 0, toAct: -1, log: '', results: [] };
     for (var i = 1; i <= cfg.opponents; i++) T.seats.push(newBot(i));
     T.button = C.randInt(T.seats.length);
-    handOver = true; prevBets = []; seenCards = {}; syncWallet(); render();
+    handOver = true; busy = false; waiting = false; prevBets = []; seenCards = {}; syncWallet(); render();
     startHand();
   }
   function leaveTable() {
@@ -64,6 +68,7 @@
     T.seats.forEach(function (s, i) { if (s.bot && s.stack < st.bb) T.seats[i] = newBot(i); });
     if (you().stack < st.bb) { rebuyPrompt(); return; }
     busy = true; handOver = false;
+    var hid = ++handSeq, ht = T;
     T.seats.forEach(function (s) { s.cards = []; s.folded = false; s.allIn = false; s.bet = 0; s.contrib = 0; s.acted = false; s.last = ''; s.kind = ''; s.won = 0; s.show = false; });
     T.flash = null; T.thinking = null; seenCards = {}; prevBets = [];
     T.board = []; T.deck = shuffle(); T.results = []; T.rake = 0;
@@ -72,16 +77,16 @@
     var n = T.seats.length, sbI = n === 2 ? T.button : next(T.button), bbI = next(sbI);
     T.sbI = sbI; T.bbI = bbI; T.street = 'preflop'; T.trail = [];
     T.log = 'New hand. ' + T.seats[T.button].name + (T.seats[T.button].bot ? ' has' : ' have') + ' the dealer button.';
-    syncWallet(); render(); await C.sleep(600);
+    syncWallet(); render(); await C.sleep(600); if (stale(hid, ht)) return;
     // The two seats left of the button post the blinds: forced bets that start the pot.
     commit(T.seats[sbI], Math.min(st.sb, T.seats[sbI].stack)); T.seats[sbI].last = 'Small blind ' + money(T.seats[sbI].bet); T.seats[sbI].kind = 'blind';
-    T.log = T.seats[sbI].name + (T.seats[sbI].bot ? ' posts' : ' post') + ' the small blind (' + money(st.sb) + ').'; render(); await C.sleep(650);
+    T.log = T.seats[sbI].name + (T.seats[sbI].bot ? ' posts' : ' post') + ' the small blind (' + money(st.sb) + ').'; render(); await C.sleep(650); if (stale(hid, ht)) return;
     commit(T.seats[bbI], Math.min(st.bb, T.seats[bbI].stack)); T.seats[bbI].last = 'Big blind ' + money(T.seats[bbI].bet); T.seats[bbI].kind = 'blind';
-    T.log = T.seats[bbI].name + (T.seats[bbI].bot ? ' posts' : ' post') + ' the big blind (' + money(st.bb) + ').'; render(); await C.sleep(650);
+    T.log = T.seats[bbI].name + (T.seats[bbI].bot ? ' posts' : ' post') + ' the big blind (' + money(st.bb) + ').'; render(); await C.sleep(650); if (stale(hid, ht)) return;
     T.currentBet = st.bb; T.minRaise = st.bb;
     syncWallet(); T.log = 'Dealing two cards to each player.'; render();
-    for (var r = 0; r < 2; r++) { var i = next(T.button); for (var k = 0; k < n; k++) { T.seats[i].cards.push(T.deck.pop()); render(); await C.sleep(150); i = next(i); } }
-    await C.sleep(300);
+    for (var r = 0; r < 2; r++) { var i = next(T.button); for (var k = 0; k < n; k++) { T.seats[i].cards.push(T.deck.pop()); render(); await C.sleep(150); if (stale(hid, ht)) return; i = next(i); } }
+    await C.sleep(300); if (stale(hid, ht)) return;
     var yc = you().cards; C.tally('holdem', 'hands');
     if (P.rank(yc[0]) === P.rank(yc[1])) C.tally('holdem', 'pair'); else if (P.suit(yc[0]) === P.suit(yc[1])) C.tally('holdem', 'suited');
     busy = false;
@@ -99,42 +104,49 @@
     return actors.every(function (s) { return s.acted && s.bet === T.currentBet; });
   }
   async function loop() {
-    while (T && !handOver) {
-      if (T.seats.filter(inHand).length === 1) return finishFold();
-      if (roundDone()) { var more = await nextStreet(); if (!more) return; continue; }
+    var id = handSeq, t = T;
+    if (looping === id) return; // this hand's loop is already running
+    looping = id;
+    try { await runLoop(id, t); } finally { if (looping === id) looping = 0; }
+  }
+  async function runLoop(id, t) {
+    while (!stale(id, t) && !handOver) {
+      if (T.seats.filter(inHand).length === 1) return finishFold(id, t);
+      if (roundDone()) { var more = await nextStreet(id, t); if (!more || stale(id, t)) return; continue; }
       var s = T.seats[T.toAct];
       if (!canAct(s)) { T.toAct = next(T.toAct); continue; }
       if (!s.bot) { waiting = true; render(); return; }
       busy = true; T.thinking = T.toAct; render();
       await C.sleep(1150);
-      if (!T) return;
+      if (stale(id, t)) return;
       T.thinking = null;
       botAct(s);
       busy = false;
       T.toAct = next(T.toAct);
       render();
       await C.sleep(450);
+      if (stale(id, t)) return;
     }
   }
-  async function nextStreet() {
-    await sweepBets();
+  async function nextStreet(id, t) {
+    await sweepBets(); if (stale(id, t)) return false;
     T.seats.forEach(function (s) { s.bet = 0; s.acted = false; if (inHand(s) && !s.allIn && s.kind !== 'fold') { s.last = ''; s.kind = ''; } });
     T.flash = null;
     T.currentBet = 0; T.minRaise = stakes().bb;
     var order = { preflop: 'flop', flop: 'turn', turn: 'river', river: 'showdown' };
     T.street = order[T.street];
-    if (T.street === 'showdown') { await showdown(); return false; }
+    if (T.street === 'showdown') { await showdown(id, t); return false; }
     T.deck.pop(); // burn
     var n = T.street === 'flop' ? 3 : 1;
-    T.log = 'Dealing the ' + T.street + '.'; render(); await C.sleep(400);
-    for (var i = 0; i < n; i++) { T.board.push(T.deck.pop()); render(); await C.sleep(380); }
+    T.log = 'Dealing the ' + T.street + '.'; render(); await C.sleep(400); if (stale(id, t)) return false;
+    for (var i = 0; i < n && T.board.length < 5; i++) { T.board.push(T.deck.pop()); render(); await C.sleep(380); if (stale(id, t)) return false; }
     T.toAct = next(T.button);
     var fi = T.toAct, guard = 0;
     while (!canAct(T.seats[fi]) && guard++ < T.seats.length) fi = next(fi);
     var first = T.seats[fi];
     T.log = 'The ' + T.street + (T.seats.filter(canAct).length > 1 ? '. ' + first.name + (first.bot ? ' acts' : ' act') + ' first.' : '.');
     render(); await C.sleep(T.seats.filter(canAct).length <= 1 ? 900 : 500);
-    return true;
+    return !stale(id, t);
   }
 
   function apply(s, action, to) {
@@ -260,22 +272,23 @@
 
   // ---------- end of hand ----------
   function takeRake(p) { return T.board.length >= 3 ? Math.min(RAKE_CAP, Math.floor(p * RAKE_PCT)) : 0; }
-  async function finishFold() {
+  async function finishFold(id, t) {
     busy = true;
-    await C.sleep(400);
-    await sweepBets(); T.seats.forEach(function (s) { s.bet = 0; }); render();
+    await C.sleep(400); if (stale(id, t)) { busy = false; return; }
+    await sweepBets(); if (stale(id, t)) { busy = false; return; }
+    T.seats.forEach(function (s) { s.bet = 0; }); render();
     var w = T.seats.filter(inHand)[0], p = pot(), rake = takeRake(p);
-    await glidePot([T.seats.indexOf(w)]);
+    await glidePot([T.seats.indexOf(w)]); if (stale(id, t)) { busy = false; return; }
     w.stack += p - rake; w.won = p - rake; T.rake = rake;
     T.log = w.name + (w.bot ? ' wins ' : ' win ') + money(p - rake) + (rake ? ' (rake ' + money(rake) + ')' : '') + '. Everyone else folded.';
     busy = false;
     endHand();
   }
-  async function showdown() {
+  async function showdown(id, t) {
     var players = T.seats.filter(inHand);
-    while (T.board.length < 5) { T.deck.pop(); T.board.push(T.deck.pop()); render(); await C.sleep(400); }
+    while (T.board.length < 5) { T.deck.pop(); T.board.push(T.deck.pop()); render(); await C.sleep(400); if (stale(id, t)) return; }
     players.forEach(function (s) { s.show = true; s.score = P.evaluate(s.cards.concat(T.board)); s.handName = P.describe(s.score); s.last = s.handName; s.kind = 'show'; });
-    T.flash = null; T.log = 'Showdown. Cards up.'; busy = true; render(); await C.sleep(1300);
+    T.flash = null; T.log = 'Showdown. Cards up.'; busy = true; render(); await C.sleep(1300); if (stale(id, t)) return;
     // side pots
     var levels = T.seats.map(function (s) { return s.contrib; }).filter(function (c, i, a) { return c > 0 && a.indexOf(c) === i; }).sort(function (a, b) { return a - b; });
     var prev = 0, rake = takeRake(pot()), pots = [];
@@ -301,6 +314,7 @@
     });
     T.log = lines.join('. ') + '.' + (rake ? ' Rake ' + money(rake) + '.' : '');
     await glidePot(T.seats.map(function (s, i) { return s.won > 0 ? i : -1; }).filter(function (i) { return i >= 0; }));
+    if (stale(id, t)) { busy = false; return; }
     busy = false;
     endHand();
   }
@@ -411,7 +425,7 @@
     }).join('');
     var potAmt = handOver ? 0 : collected();
     html += '<div class="he-center"><div class="he-pot" id="hePot">' + (potAmt > 0 ? '<span id="hePotChips">' + C.chipStack(potAmt, { noAmt: true, max: 12 }) + '</span><b>Pot ' + money(potAmt) + '</b>' : '<span id="hePotChips"></span>') + '</div>' +
-      '<div class="hand he-community" id="heCommunity">' + T.board.map(function (c) { return cardHtml(c, false, ph); }).join('') + ('<div class="card slot' + (ph ? ' sm' : '') + '"></div>').repeat(5 - T.board.length) + '</div>' +
+      '<div class="hand he-community" id="heCommunity">' + T.board.map(function (c) { return cardHtml(c, false, ph); }).join('') + ('<div class="card slot' + (ph ? ' sm' : '') + '"></div>').repeat(Math.max(0, 5 - T.board.length)) + '</div>' +
       '<div class="he-log" id="heLog">' + T.log + '</div></div>';
     felt.innerHTML = html;
     // chips fly from a player's stack to their bet whenever they put money in
