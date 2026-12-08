@@ -91,13 +91,14 @@
       '<p class="lobby-intro">Seven games, play money, one bankroll that follows you around the floor. With the <b>coach on</b>, you see the live odds and the best move. Turn it <b>off</b> to play like a real casino and see how you\'d really do.</p>' +
       dailyBanner() +
       '<section class="floor">' + cards + '</section>' +
+      (root.Journey ? Journey.lobbyCard() : '') +
       '<section class="club-row">' + clubCard() +
         '<div class="practice"><h2>Learn from your mistakes</h2>' + slips +
           (open ? '<p>' + (slips ? '<b>' + open + '</b> spot' + (open > 1 ? 's' : '') + ' waiting to replay, shuffled.' : 'You have <b>' + open + '</b> spot' + (open > 1 ? 's' : '') + ' where the math disagreed with you. Replay them, shuffled, and see if you\'d play them differently now.') + '</p><button class="btn primary" data-drill="">Practice ' + open + ' spot' + (open > 1 ? 's' : '') + '</button>'
             : '<p>' + (learned ? 'Your practice pile is empty. You\'ve turned ' + learned + ' mistake' + (learned > 1 ? 's' : '') + ' into lessons.' : 'Every blackjack, Hold\'em, Three Card Poker or video poker decision the math disagrees with lands here, so you can try it again later.') + '</p>') +
           '<p class="fair-link">Wondering if it\'s rigged? <button class="link" id="lobbyFair">See the fairness check</button></p></div>' +
       '</section>' +
-      '<a class="ct-strip" href="#count"><div><h2>Card counting trainer</h2><p>Learn the Hi-Lo count the way pros practice it: running count, true count, bet sizing and the plays that change with the count.</p></div>' +
+      '<a class="ct-strip" href="#count"><div><h2>Card counting trainer</h2><p>Free practice for any level: drill the running count, true count, bet sizing and count plays in any order, no gates.</p></div>' +
         '<div class="ct-strip-tags"><span><b>+1</b>2 to 6</span><span><b>0</b>7 to 9</span><span><b>−1</b>10 to A</span></div>' +
         '<span class="btn primary">Open the trainer</span></a>' +
       '<section class="pb-band"><div class="pb-head"><h2>The Playbook</h2><p>The right play for every situation, with the real odds.</p></div>' +
@@ -209,10 +210,11 @@
   // ---------- stats ----------
   var statsTab = 'all';
   function statsHtml() {
-    var s = C.stats(), tabs = [['all', 'Overview']].concat(GAMES.map(function (g) { return [g.id, g.name]; })).concat(root.Counting ? [['count', 'Card counting']] : []).concat([['fair', 'Fairness check']]);
+    var s = C.stats(), tabs = [['all', 'Overview']].concat(GAMES.map(function (g) { return [g.id, g.name]; })).concat(root.Journey ? [['journey', 'Counting story']] : []).concat(root.Counting ? [['count', 'Counting trainer']] : []).concat([['fair', 'Fairness check']]);
     var h = '<h2>Your stats</h2><div class="tabs">' + tabs.map(function (t) { return '<button class="tab' + (t[0] === statsTab ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
     if (statsTab === 'fair') return h + fairnessHtml();
     if (statsTab === 'count') return h + Counting.statsHtml();
+    if (statsTab === 'journey') return h + Journey.statsHtml();
     if (statsTab === 'all') {
       var tot = { teach: agg('teach'), casino: agg('casino') };
       h += '<div class="stat-grid">' + tile('Bankroll', money(C.wallet.balance + C.wallet.atTable)) + tile('Coach on net', money(tot.teach.net, { plus: true })) + tile('Coach off net', money(tot.casino.net, { plus: true })) + tile('Bankroll resets', String(s.resets || 0)) + '</div>';
@@ -413,12 +415,14 @@
     svg.addEventListener('mousemove', move); svg.addEventListener('touchmove', move, { passive: true });
     svg.addEventListener('mouseleave', function () { tip.hidden = true; cross.setAttribute('x1', -10); cross.setAttribute('x2', -10); dot.setAttribute('cx', -10); });
   }
-  function openStats() {
+  function openStats(tab) {
+    if (tab) statsTab = tab;
     C.openModal(statsHtml());
     bindStats();
   }
   function bindStats() {
     if ($('statsToTrainer')) $('statsToTrainer').onclick = function () { C.closeModal(); };
+    if ($('statsToJourney')) $('statsToJourney').onclick = function () { C.closeModal(); };
     document.querySelectorAll('#modalBody [data-tab]').forEach(function (b) { b.onclick = function () { statsTab = b.dataset.tab; $('modalBody').innerHTML = statsHtml(); bindStats(); }; });
     if ($('btnResetFair')) $('btnResetFair').onclick = function () { C.resetFair(); $('modalBody').innerHTML = statsHtml(); bindStats(); };
     if (!$('btnResetStats')) return;
@@ -484,11 +488,11 @@
     '<h3>Feedback</h3><p>Ideas, bugs or a game you want to see? Email <a href="mailto:feedback@edge-up.com">feedback@edge-up.com</a>.</p>' +
     '<p class="legend">For learning and entertainment only. No real money. If gambling stops being fun, call 1-800-GAMBLER.</p><p class="legend">© ' + new Date().getFullYear() + ' Edge Up. All rights reserved. <a href="playbook/privacy.html">Privacy policy</a></p>';
 
-  $('btnStats').onclick = openStats;
+  $('btnStats').onclick = function () { openStats(); };
   $('btnSettings').onclick = openSettings;
   $('btnHelp').onclick = function () { C.openModal(HELP); };
   C.onChange(function () { if (!$('view-lobby').hidden) render(); });
   if (!C.load('seenHelp', false)) { setTimeout(function () { C.openModal(HELP); }, 50); C.save('seenHelp', true); }
 
-  root.Lobby = { render: render };
+  root.Lobby = { render: render, openStats: openStats };
 })(this);

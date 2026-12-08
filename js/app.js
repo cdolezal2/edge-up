@@ -230,7 +230,7 @@
       return '<tr class="' + (m.id === best.id ? 'best' : '') + '"><td>' + label + (m.id === best.id ? ' <span class="tag">Best</span>' : '') + '</td>' + cells +
         '<td><button class="why" data-why="' + m.id + '">Why</button></td></tr>';
     }).join('');
-    var ins = '', ix = counting() && Counting.indexFor(ctx.st, ctx.up, ctx.st.twoCards);
+    var ins = '', ix = counting() && Counting.indexFor(ctx.st, ctx.up, ctx.st.twoCards, settings.surrender);
     if (ix) ins = '<p class="hint"><b>Count play.</b> ' + ix.name + ' changes with the count: ' + ix.hi.toLowerCase() + ' at a true count of ' + Counting.signed(ix.idx) + ' or higher, ' + ix.lo.toLowerCase() + ' below. Use your count.</p>';
     $('coach').innerHTML =
       '<div class="coach-head"><span class="rec">Coach: ' + best.label + '</span><span class="sub">your ' + X.handName(ctx.st) + ' vs. dealer ' + X.upName(ctx.up) + '</span></div>' +
@@ -378,7 +378,7 @@
 
     // grade the decision (recorded in both modes; feedback with the coach on, or off with "flag wrong moves")
     var correct = chosen.ev >= a.best.ev - 1e-9;
-    var ix = counting() && Counting.indexFor(ctx.st, ctx.up, ctx.st.twoCards), ixMove = null, ixTc = 0;
+    var ix = counting() && Counting.indexFor(ctx.st, ctx.up, ctx.st.twoCards, settings.surrender), ixMove = null, ixTc = 0;
     if (ix) {
       ixTc = liveTc(); ixMove = (ixTc >= ix.idx ? ix.hi : ix.lo).toLowerCase();
       if (!a.moves.some(function (m) { return m.id === ixMove; })) ix = null;

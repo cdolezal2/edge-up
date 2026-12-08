@@ -20,15 +20,23 @@
   function trueCount(rc, decks) { return Math.trunc(rc / Math.max(0.5, decks)); }
   var RNAME = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'Jack', 'Queen', 'King', 'Ace'];
 
-  // Commonly published Hi-Lo indexes for 6-deck games (from the "Illustrious 18").
+  // Commonly published Hi-Lo indexes for 6-deck games: the Illustrious 18 plus the Fab 4 surrenders.
   // At the index or higher make the "hi" play; below it the "lo" play. t = hard total, u = dealer upcard (A = 1).
   var IDX = [
     { t: 0, u: 1, ins: true, name: 'Insurance', idx: 3, hi: 'Take insurance', lo: 'No insurance', note: 'The most valuable count play. At +3 or higher, more than a third of the unseen cards are tens, so insurance pays.' },
+    { t: 14, u: 10, name: '14 vs 10', idx: 3, hi: 'Surrender', lo: 'Hit', two: true, sur: true, note: 'One of the Fab 4 surrenders. Late surrender must be allowed; otherwise hit.' },
+    { t: 15, u: 10, name: '15 vs 10 (surrender)', idx: 0, hi: 'Surrender', lo: 'Hit', two: true, sur: true, note: 'Fab 4: surrender at 0 or higher. Below 0, hit. Without surrender, stand at +4.' },
+    { t: 15, u: 9, name: '15 vs 9', idx: 2, hi: 'Surrender', lo: 'Hit', two: true, sur: true },
+    { t: 15, u: 1, name: '15 vs Ace', idx: 1, hi: 'Surrender', lo: 'Hit', two: true, sur: true },
     { t: 16, u: 10, name: '16 vs 10', idx: 0, hi: 'Stand', lo: 'Hit', note: 'Basic strategy hits. With any positive count, more tens are left, so standing does better.' },
     { t: 15, u: 10, name: '15 vs 10', idx: 4, hi: 'Stand', lo: 'Hit' },
     { t: 10, u: 10, name: '10 vs 10', idx: 4, hi: 'Double', lo: 'Hit', two: true },
     { t: 12, u: 3, name: '12 vs 3', idx: 2, hi: 'Stand', lo: 'Hit' },
     { t: 12, u: 2, name: '12 vs 2', idx: 3, hi: 'Stand', lo: 'Hit' },
+    { t: 20, u: 5, pr: 10, name: '10,10 vs 5', idx: 5, hi: 'Split', lo: 'Stand', note: 'Splitting tens is only right at a high count, and it draws attention. Many counters skip it at a real table.' },
+    { t: 20, u: 6, pr: 10, name: '10,10 vs 6', idx: 4, hi: 'Split', lo: 'Stand' },
+    { t: 10, u: 1, name: '10 vs Ace', idx: 4, hi: 'Double', lo: 'Hit', two: true },
+    { t: 11, u: 1, name: '11 vs Ace', idx: 1, hi: 'Double', lo: 'Hit', two: true },
     { t: 9, u: 2, name: '9 vs 2', idx: 1, hi: 'Double', lo: 'Hit', two: true },
     { t: 9, u: 7, name: '9 vs 7', idx: 3, hi: 'Double', lo: 'Hit', two: true },
     { t: 16, u: 9, name: '16 vs 9', idx: 5, hi: 'Stand', lo: 'Hit' },
@@ -39,9 +47,10 @@
     { t: 13, u: 3, name: '13 vs 3', idx: -2, hi: 'Stand', lo: 'Hit' },
   ];
   // The count play for a hand at the table, or null. Hard totals only; doubles need two cards.
-  function indexFor(st, up, twoCards) {
+  // canSurrender: the table allows late surrender on this hand (two cards, not after a split).
+  function indexFor(st, up, twoCards, canSurrender) {
     if (st.soft || st.pairRank) return null;
-    for (var i = 1; i < IDX.length; i++) { var e = IDX[i]; if (e.t === st.total && e.u === up && (!e.two || twoCards)) return e; }
+    for (var i = 1; i < IDX.length; i++) { var e = IDX[i]; if (!e.pr && e.t === st.total && e.u === up && (!e.two || twoCards) && (!e.sur || (canSurrender && !st.afterSplit))) return e; }
     return null;
   }
 
@@ -144,10 +153,10 @@
       '<div><h3>True count</h3><p>Divide the running count by the decks left in the shoe. +6 with 3 decks left is a true count of +2.</p></div>' +
       '<div><h3>The payoff</h3><p>Each point of true count is worth about 0.5% to you. Off the top of a 6-deck shoe you\'re about 0.5% to 0.8% behind, so the edge turns your way near +2. Bet more then, and the minimum otherwise.</p></div></div>' +
       '<h3>Honest expectations</h3><p>A skilled counter with a 1-to-8 bet spread earns roughly 0.5% to 1% of everything they bet. That\'s real, but small, and the swings are big. Counting in your head is legal in the US. Casinos can still ask a counter to flat-bet or stop playing blackjack, and using any device at the table is illegal.</p>' +
-      '<h3>Two upgrades once Hi-Lo is easy</h3><div class="cr-cols cr-cols2"><div><h4>Bet in half steps</h4><p>Most counters drop the fraction and bet on whole true counts. Counting in half steps (+2.5, not +2) raises your bet as soon as the edge does. You\'ll practice it in the true count step.</p></div>' +
-      '<div><h4>Leave at −1</h4><p>When the true count falls to −1 or lower, the house edge is at its worst. If you can leave the table (or skip hands), do. Never playing those hands is worth more than a bigger bet spread.</p></div></div>' +
+      '<h3>Two extras once Hi-Lo is easy</h3><div class="cr-cols cr-cols2"><div><h4>Half steps, for precision</h4><p>Most counters drop the fraction and bet on whole true counts. Working in half steps (+2.5, not +2) sharpens your deck estimates, but simulations show it adds no real money for Hi-Lo. Treat it as precision practice in the true count step.</p></div>' +
+      '<div><h4>Leave at −1</h4><p>When the true count falls to −1 or lower, the house edge is at its worst. If you can leave the table (or skip hands), do. Skipping those hands is worth about as much as widening your bet spread.</p></div></div>' +
       '<h3>An easier first count: KO</h3><p>The Knock-Out count tags the 7 as +1 too, so a deck adds up to +4 instead of 0. That means you never divide: start a 6-deck shoe at −20, and bet more once the running count reaches −4. It\'s a little less precise than Hi-Lo, but much easier to keep at a live table. Try it in the running count drill.</p>' +
-      '<div class="cr-actions"><button class="btn primary" data-step="run">Start the running count</button></div></div>';
+      '<div class="cr-actions"><button class="btn primary" data-step="run">Start the running count</button><a class="btn" href="#journey">Try story mode</a></div></div>';
   }
 
   // ---------- 2. running count ----------
@@ -243,13 +252,13 @@
     var pickTxt = tcq.picked === 0 ? 'leave' : tcq.picked;
     return h + '<p class="cr-line ' + (okU ? 'ok' : 'miss') + '"><b>' + wantTxt + '</b> ' + (okU ? 'Right.' : 'You picked ' + pickTxt + '.') + '</p>' + rampTable(t, tcq.half, tcq.leave) +
       '<div class="cr-edge ' + (edge > 0 ? 'up' : 'down') + '"><small>Your edge at this count</small><b>' + (edge > 0 ? '+' : '−') + Math.abs(edge * 100).toFixed(2) + '%</b><span>' +
-      (want === 0 ? 'The house edge is at its worst. Every hand you skip here is money you don\'t lose.' : edge > 0 ? 'The odds favor you, so a bigger bet earns money on average.' + (tcq.half && t % 1 ? ' Half steps let you raise the bet now instead of waiting for the next whole count.' : '') : 'The casino still has the edge, so keep the bet at the minimum.') + '</span></div>' +
+      (want === 0 ? 'The house edge is at its worst. Every hand you skip here is money you don\'t lose.' : edge > 0 ? 'The odds favor you, so a bigger bet earns money on average.' + (tcq.half && t % 1 ? ' Half steps fine-tune the bet; for Hi-Lo the extra money is close to zero.' : '') : 'The casino still has the edge, so keep the bet at the minimum.') + '</span></div>' +
       '<div class="cr-actions"><button class="btn primary" id="ctTcNext">Next</button></div></div>';
   }
 
   // ---------- 4. count plays ----------
   function rcard(r, s) { return r * 4 + s; }
-  var HANDS = { 16: [8, 4], 15: [8, 3], 13: [8, 1], 12: [8, 0], 10: [4, 2], 9: [3, 2] };
+  var HANDS = { 16: [8, 4], 15: [8, 3], 14: [8, 2], 13: [8, 1], 12: [8, 0], 11: [5, 2], 10: [4, 2], 9: [3, 2], 20: [8, 11] };
   function upCard(u) { return rcard(u === 1 ? 12 : u === 10 ? 11 : u - 2, 1); }
   var iq = null;
   function newIdx() { var e = IDX[C.randInt(IDX.length)]; iq = { e: e, tc: e.idx - 3 + C.randInt(7), ans: null }; }
