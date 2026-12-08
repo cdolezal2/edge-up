@@ -1,6 +1,7 @@
 /*
  * Card counting trainer (Hi-Lo). Five steps: learn the count, keep a running count, convert to a
- * true count and size the bet, learn the count plays, then keep the count at the blackjack table.
+ * true count and size the bet, learn the count plays, then see how counting fits into each game
+ * (blackjack in full, with table practice and a 1,000-shoe simulation).
  * Every drill records progress so you can see you're actually learning. For practice at home only:
  * using a device to count at a casino table is illegal, and the trainer says so.
  */
@@ -56,7 +57,7 @@
 
   // ---------- progress ----------
   var DEF = { run: { tries: 0, right: 0, hist: [] }, tc: { tries: 0, right: 0, recent: [], half: 0, leave: 0 }, idx: { tries: 0, right: 0, recent: [], by: {} },
-    table: { checks: 0, rcRight: 0, tcRight: 0, recent: [], plays: 0, playsRight: 0, bets: {} }, seenLearn: false };
+    table: { checks: 0, rcRight: 0, tcRight: 0, recent: [], plays: 0, playsRight: 0, bets: {}, ramp: 0, rampRight: 0 }, sims: 0, seenLearn: false };
   var stats = C.load('count', {});
   Object.keys(DEF).forEach(function (k) {
     if (stats[k] === undefined || stats[k] === null) stats[k] = JSON.parse(JSON.stringify(DEF[k]));
@@ -87,7 +88,9 @@
     ],
     table: [
       ['5 correct count checks at the table', function () { return stats.table.tcRight >= 5; }],
+      ['Bet off the ramp on 20 hands', function () { return stats.table.rampRight >= 20; }],
       ['Bet more when the count is high', function () { var b = stats.table.bets, lo = b.low, hi = b.high; return !!(lo && hi && lo[0] >= 5 && hi[0] >= 3 && hi[1] / hi[0] >= 2 * lo[1] / lo[0]); }],
+      ['Deal the 1,000-shoe simulation', function () { return stats.sims > 0; }],
     ],
   };
   function goalsDone(step) { return GOALS[step].filter(function (g) { return g[1](); }).length; }
@@ -98,12 +101,13 @@
     var t = stats.table;
     if (kind === 'check') { t.checks++; if (extra.rcOk) t.rcRight++; if (ok) t.tcRight++; push(t.recent, ok ? 1 : 0, 30); }
     else if (kind === 'play') { t.plays++; if (ok) t.playsRight++; }
+    else if (kind === 'ramp') { t.ramp++; if (ok) t.rampRight++; }
     else if (kind === 'bet') { var k = extra.tc >= 3 ? 'high' : extra.tc <= 1 ? 'low' : 'mid'; var b = t.bets[k] || (t.bets[k] = [0, 0]); b[0]++; b[1] += extra.bet; }
     saveStats();
   }
 
   // ---------- shell ----------
-  var STEPS = [['learn', 'Learn the count'], ['run', 'Running count'], ['tc', 'True count and betting'], ['idx', 'Count plays'], ['table', 'At the table']];
+  var STEPS = [['learn', 'Learn the count'], ['run', 'Running count'], ['tc', 'True count and betting'], ['idx', 'Count plays'], ['table', 'In the game']];
   var step = 'learn', visible = false, timer = null;
   function render() {
     if (!visible) return;
@@ -112,7 +116,7 @@
       var d = goalsDone(s[0]), n = GOALS[s[0]].length;
       return '<button class="cp-step' + (s[0] === step ? ' on' : '') + (d === n ? ' done' : '') + '" data-step="' + s[0] + '"><span class="cp-num">' + (d === n ? '✓' : i + 1) + '</span><span class="cp-txt"><span class="cp-name">' + s[1] + '</span><span class="cp-sub">' + d + ' of ' + n + ' goals</span></span></button>';
     }).join('');
-    var body = step === 'learn' ? learnHtml() : step === 'run' ? runHtml() : step === 'tc' ? tcHtml() : step === 'idx' ? idxHtml() : tableHtml();
+    var body = step === 'learn' ? learnHtml() : step === 'run' ? runHtml() : step === 'tc' ? tcHtml() : step === 'idx' ? idxHtml() : gameHtml();
     $('ctRoom').innerHTML = '<header class="cr-head"><div><span class="cr-kicker">Hi-Lo count</span><h1>Card counting trainer</h1></div>' +
       '<div class="cr-mastery"><span><b>' + g.done + '</b> of ' + g.n + ' goals</span><div class="cr-bar"><i style="width:' + Math.round(g.done / g.n * 100) + '%"></i></div></div></header>' +
       '<nav class="cr-path">' + path + '</nav>' +
@@ -137,7 +141,7 @@
       h += '<h3>By play</h3><table class="cr-by">' + IDX.map(function (e) { var b = stats.idx.by[e.name] || [0, 0]; return '<tr><td>' + e.name + '</td><td>' + (b[0] ? b[1] + ' of ' + b[0] : '–') + '</td></tr>'; }).join('') + '</table>';
     } else if (step === 'table') {
       var t = stats.table;
-      h += '<h3>At the table</h3>' + dots(t.recent) + '<dl class="cr-kv"><dt>Count checks</dt><dd>' + t.checks + '</dd><dt>Running count right</dt><dd>' + (t.checks ? Math.round(100 * t.rcRight / t.checks) + '%' : '–') + '</dd><dt>True count right</dt><dd>' + (t.checks ? Math.round(100 * t.tcRight / t.checks) + '%' : '–') + '</dd><dt>Count plays right</dt><dd>' + (t.plays ? t.playsRight + ' of ' + t.plays : '–') + '</dd></dl>';
+      h += '<h3>At the table</h3>' + dots(t.recent) + '<dl class="cr-kv"><dt>Count checks</dt><dd>' + t.checks + '</dd><dt>Running count right</dt><dd>' + (t.checks ? Math.round(100 * t.rcRight / t.checks) + '%' : '–') + '</dd><dt>True count right</dt><dd>' + (t.checks ? Math.round(100 * t.tcRight / t.checks) + '%' : '–') + '</dd><dt>Count plays right</dt><dd>' + (t.plays ? t.playsRight + ' of ' + t.plays : '–') + '</dd><dt>Bets on the ramp</dt><dd>' + (t.ramp ? Math.round(100 * t.rampRight / t.ramp) + '%' : '–') + '</dd></dl>';
     } else {
       h += '<p class="cr-tip">Work through the steps in order. Each one has goals, and your progress is saved in this browser.</p>';
     }
@@ -156,7 +160,7 @@
       '<h3>Two extras once Hi-Lo is easy</h3><div class="cr-cols cr-cols2"><div><h4>Half steps, for precision</h4><p>Most counters drop the fraction and bet on whole true counts. Working in half steps (+2.5, not +2) sharpens your deck estimates, but simulations show it adds no real money for Hi-Lo. Treat it as precision practice in the true count step.</p></div>' +
       '<div><h4>Leave at −1</h4><p>When the true count falls to −1 or lower, the house edge is at its worst. If you can leave the table (or skip hands), do. Skipping those hands is worth about as much as widening your bet spread.</p></div></div>' +
       '<h3>An easier first count: KO</h3><p>The Knock-Out count tags the 7 as +1 too, so a deck adds up to +4 instead of 0. That means you never divide: start a 6-deck shoe at −20, and bet more once the running count reaches −4. It\'s a little less precise than Hi-Lo, but much easier to keep at a live table. Try it in the running count drill.</p>' +
-      '<div class="cr-actions"><button class="btn primary" data-step="run">Start the running count</button><a class="btn" href="#journey">Try story mode</a></div></div>';
+      '<div class="cr-actions"><button class="btn primary" data-step="run">Start the running count</button></div></div>';
   }
 
   // ---------- 2. running count ----------
@@ -275,13 +279,125 @@
       IDX.map(function (x) { return '<tr><td>' + x.name + '</td><td>' + signed(x.idx) + '</td><td>' + x.hi + '</td><td>' + x.lo + '</td></tr>'; }).join('') + '</tbody></table><p class="legend">Commonly published Hi-Lo indexes for 6-deck games. They shift slightly with the rules.</p></details></div>';
   }
 
-  // ---------- 5. at the table ----------
-  function tableHtml() {
-    var on = !!C.prefs.countPractice;
-    return '<div class="cr-panel"><h2>Keep the count while you play</h2><p>Turn on count practice and the blackjack table keeps the real count of its 6-deck shoe. Every few hands it asks for your running and true count, then shows how your edge has moved and what the bet ramp says.</p>' +
-      '<ul class="cr-list"><li>Insurance and the count plays are graded by the true count, so standing on 16 vs 10 at a positive count is the right play.</li><li>The coach never shows the count. That part is up to you.</li><li>When the true count climbs, the edge really does move your way. The shoe is shuffled fairly and the cards left are what they are.</li></ul>' +
+  // ---------- 5. counting in a game ----------
+  // One page per game: how (or whether) counting fits into it. Blackjack is the full treatment; the
+  // others say honestly why counting does or doesn't help, so new games can slot in here later.
+  var GAME_FIT = [
+    { id: 'blackjack', name: 'Blackjack' },
+    { id: 'baccarat', t: 'Counting at the baccarat table', name: 'Baccarat', verdict: 'Barely', body: '<p>Baccarat deals one 8-deck shoe nearly to the end, so the cards do remember. But the drawing rules are fixed and the main bets barely move as cards come out. Studies of counting Player and Banker found only a few cents of edge per shoe, far too little to pay for the time.</p><p>Some side bets are different. Bets that pay on one exact outcome, such as a Banker win with three cards totaling 7, can swing to the player late in a shoe, and casinos watch for people who bet them only then. In Edge Up, stick to Banker.</p>' },
+    { id: 'holdem', t: 'What counting means in Hold\'em', name: 'Texas Hold\'em', verdict: 'Not like blackjack', body: '<p>The deck is reshuffled every hand, so there\'s no count to carry. What carries over is the same habit: noticing which cards are gone. Counting your outs, the cards that would improve your hand, is how you turn a draw into a percentage. The Hold\'em coach shows you your outs on every street.</p>' },
+    { id: 'threecard', t: 'Counting at Three Card Poker', name: 'Three Card Poker', verdict: 'No', body: '<p>Casinos reshuffle every hand or use a continuous shuffler, so cards from one hand never affect the next. The skill here is the play-or-fold line: play Queen, 6, 4 or better.</p>' },
+    { id: 'videopoker', t: 'Counting at video poker', name: 'Video poker', verdict: 'No', body: '<p>Every hand comes from a fresh 52-card deck. What wins in video poker is picking a machine with a good pay table and holding the right cards. On a 9/6 Jacks or Better machine that gets the house edge under half a percent.</p>' },
+    { id: 'roulette', t: 'Counting at roulette and craps', name: 'Roulette and craps', verdict: 'No', body: '<p>Wheels and dice have no memory. Every spin and roll is independent, so past results tell you nothing. Any system that tracks them, from betting systems to "hot" numbers, can\'t change the house edge. Your only lever is which bets and which wheel you choose.</p>' },
+  ];
+  // Edge per dollar bet, from Edge Up's own simulation: 6 decks, dealer stands on soft 17, double after split, late surrender.
+  var WORTH = [
+    ['Basic strategy, same bet every hand', -0.0045, 'What most good players get.'],
+    ['Count and bet 1 to 8 units', 0.0038, 'Betting more when the count is high is where the edge comes from.'],
+    ['Bet 1 to 12 units and leave at −1', 0.0106, 'A wider spread, and skipping the worst shoes.'],
+    ['Add the count plays', 0.0117, 'Insurance and the index plays add a little more.'],
+    ['Find a game that deals 5 of 6 decks', 0.0149, 'Deeper cuts mean more high counts.'],
+  ];
+  var fitGame = 'blackjack';
+  function pctS(x, d) { return (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x * 100).toFixed(d == null ? 2 : d) + '%'; }
+  function seg2(key, label, opts, cur) { return '<div class="cr-seg"><span>' + label + '</span><div>' + opts.map(function (o) { return '<button data-' + key + '="' + o[1] + '" class="' + (String(o[1]) === String(cur) ? 'on' : '') + '">' + o[0] + '</button>'; }).join('') + '</div></div>'; }
+  function gameHtml() {
+    var tabs = '<div class="cf-games" role="tablist" aria-label="Game">' + GAME_FIT.map(function (g) { return '<button role="tab" aria-selected="' + (g.id === fitGame) + '" data-fit="' + g.id + '" class="' + (g.id === fitGame ? 'on' : '') + '">' + g.name + '</button>'; }).join('') + '</div>';
+    var g = GAME_FIT.filter(function (x) { return x.id === fitGame; })[0];
+    if (g.id !== 'blackjack') {
+      var href = g.id === 'roulette' ? '#roulette' : '#' + g.id;
+      return tabs + '<div class="cr-panel"><span class="cf-verdict">Does counting help? <b>' + g.verdict + '</b></span><h2>' + g.t + '</h2>' + g.body +
+        '<div class="cr-actions"><a class="btn" href="' + href + '">Play ' + (g.id === 'roulette' ? 'roulette' : g.name) + '</a><button class="btn primary" data-fit="blackjack">Back to blackjack</button></div></div>';
+    }
+    var P = C.prefs, on = !!P.countPractice, every = P.countEvery == null ? 'auto' : P.countEvery;
+    var max = 0.02, bar = function (x) { var w = Math.abs(x) / max * 50; return '<div class="cf-bar"><i class="' + (x < 0 ? 'neg' : 'pos') + '" style="' + (x < 0 ? 'right:50%;' : 'left:50%;') + 'width:' + w.toFixed(1) + '%"></i></div>'; };
+    return tabs +
+      '<div class="cr-panel"><h2>How counting fits into blackjack</h2><p>Blackjack is the one table game where the cards remember. Here is where the count touches every round.</p>' +
+      '<ol class="cf-round">' +
+        '<li><b>Before you bet</b><span>Turn the running count into a true count and bet off the ramp: 1 unit at +1 or less, then 2, 4, 6 and 8 units from +2 to +5. At −1 or lower, a counter gets up or sits out.</span></li>' +
+        '<li><b>As the cards land</b><span>Count every card you see: yours, the other players\' and the dealer\'s upcard. The hole card counts when the dealer turns it over.</span></li>' +
+        '<li><b>Insurance</b><span>When the dealer shows an Ace, take insurance at a true count of +3 or higher. Basic strategy never takes it.</span></li>' +
+        '<li><b>Your hand</b><span>Play basic strategy, except for the count plays: stand on 16 vs 10 at 0 or higher, stand on 12 vs 3 at +2, double 10 vs 10 at +4, and the rest from step 4.</span></li>' +
+        '<li><b>The shuffle</b><span>The count goes back to 0. The deeper the dealer deals before cutting, the more often the count climbs high enough to matter.</span></li>' +
+      '</ol></div>' +
+      '<div class="cr-panel"><h2>What each part is worth</h2><p>Your edge per dollar bet in a good 6-deck game with about 4.5 of 6 decks dealt, from Edge Up\'s own simulation.</p>' +
+      '<div class="cf-worth">' + WORTH.map(function (w) { return '<div class="cf-row"><div class="cf-lbl"><b>' + w[0] + '</b><small>' + w[2] + '</small></div>' + bar(w[1]) + '<div class="cf-val ' + (w[1] < 0 ? 'neg' : 'pos') + '">' + pctS(w[1]) + '</div></div>'; }).join('') + '</div>' +
+      '<p class="cr-tip">Each row adds to the one above. Rules matter as much as skill: 6:5 blackjack, a continuous shuffler, or a dealer who cuts off two decks takes the whole edge away.</p></div>' +
+      '<div class="cr-panel"><h2>Practice it at the blackjack table</h2><p>With count practice on, the table keeps the real Hi-Lo count of its 6-deck shoe and shuffles after about 75% is dealt. It checks your count, grades insurance and the count plays by the true count, and tells you when your bet doesn\'t match the ramp.</p>' +
       '<label class="cr-toggle"><input type="checkbox" id="ctPractice"' + (on ? ' checked' : '') + '><span><b>Count practice at the blackjack table</b><small>You can also change this in Settings.</small></span></label>' +
-      '<div class="cr-actions"><a class="btn primary" href="#blackjack">Go to the blackjack table</a></div></div>';
+      '<div class="cf-opts' + (on ? '' : ' off') + '">' +
+        seg2('cfevery', 'Count checks', [['Every few hands', 'auto'], ['Every hand', 1], ['Only when I ask', 0]], every) +
+        seg2('cfshow', 'Show the count', [['Hidden', 0], ['On the table', 1]], P.countShow ? 1 : 0) +
+        seg2('cfbet', 'Bet check', [['On', 1], ['Off', 0]], P.countBetCheck === false ? 0 : 1) +
+        seg2('cfunit', 'Betting unit', [['$5', 5], ['$10', 10], ['$25', 25], ['$50', 50]], +P.countUnit || 10) +
+      '</div>' +
+      '<p class="cr-tip">Start with the count shown on the table while you learn the routine, then hide it. A real casino won\'t show it to you.</p>' +
+      '<div class="cr-actions"><a class="btn primary" href="#blackjack" id="ctGoTable">Play blackjack with the count</a></div></div>' +
+      simHtml();
+  }
+
+  // ---------- 1,000 shoes ----------
+  // A counter and a flat bettor share one table and see the same cards (ShoeSim does the dealing).
+  var sim = { spread: 12, leave: true, indexes: true, pen: 0.75, unit: 25, res: null, running: false };
+  function simHtml() {
+    if (!root.ShoeSim) return '';
+    var r = sim.res;
+    var opt = function (key, label, list) { return '<div class="cr-seg"><span>' + label + '</span><div>' + list.map(function (o) { return '<button data-sim="' + key + '" data-v="' + o[1] + '" class="' + (String(sim[key]) === String(o[1]) ? 'on' : '') + '">' + o[0] + '</button>'; }).join('') + '</div></div>'; };
+    var h = '<div class="cr-panel"><h2>1,000 shoes</h2><p>See the edge play out. A counter and a flat bettor sit at the same table and see the same cards. The counter bets with the count; the flat bettor bets one unit every hand with perfect basic strategy.</p>' +
+      opt('spread', 'Bet spread', [['1 to 8', 8], ['1 to 12', 12]]) + opt('leave', 'At −1 or lower', [['Keep playing', false], ['Leave', true]]) + opt('indexes', 'Count plays', [['Off', false], ['On', true]]) + opt('pen', 'Dealt before shuffle', [['4 of 6 decks', 0.67], ['4.5 of 6', 0.75], ['5 of 6', 0.83]]) + opt('unit', 'Unit', [['$10', 10], ['$25', 25], ['$100', 100]]) +
+      '<div class="cr-actions"><button class="btn primary" id="ctSimGo"' + (sim.running ? ' disabled' : '') + '>' + (sim.running ? 'Dealing…' : r ? 'Run another 1,000 shoes' : 'Deal 1,000 shoes') + '</button><span class="cr-n" id="ctSimProg"></span></div>';
+    if (!r) return h + '<p class="cr-tip">About 40,000 hands, roughly 400 hours at a busy table. Every shoe is shuffled fresh and every hand is played out in full.</p></div>';
+    var a = ShoeSim.summarize(r.counter), b = ShoeSim.summarize(r.flat), u = sim.unit;
+    var tile = function (lbl, v, sub) { return '<div class="stat-tile"><span>' + lbl + '</span><b>' + v + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; };
+    var side = function (x) { return tile('Result', money(Math.round(x.net * u), { plus: true })) + tile('Edge', pctS(x.edge), 'per dollar bet') + tile('Shoes lost', Math.round(x.losingShoes * 100) + '%') + tile('Worst drop', money(-Math.round(x.drawdown * u))); };
+    return h + '<h3>What happened</h3>' + simChart(r) +
+      '<div class="cs-simcols"><div><h3><i class="cs-key c"></i>Counter</h3><div class="stat-grid">' + side(a) + '</div></div><div><h3><i class="cs-key f"></i>Flat bettor</h3><div class="stat-grid">' + side(b) + '</div></div></div>' +
+      '<p>The counter played ' + a.hands.toLocaleString() + ' hands with an average bet of ' + money(Math.round(a.avgBet * u)) + '.' + (r.leave ? ' The flat bettor played ' + b.hands.toLocaleString() + ', because the counter gets up whenever the count turns bad.' : '') + ' ' + (a.net > b.net ? 'This run, counting paid.' : 'This run, the counter still trailed. That happens: luck over 1,000 shoes can swamp an edge this size.') + ' Run it a few times and watch how different the lines look.</p></div>';
+  }
+  // Running totals in dollars. Sum first, then round, so the line ends where the result tiles say.
+  function cumulative(shoes, u) { var t = 0, out = [0]; shoes.forEach(function (x) { t += x; out.push(Math.round(t * u)); }); return out; }
+  function simChart(r) {
+    var W = 720, H = 240, pad = { l: 64, r: 16, t: 14, b: 28 }, u = sim.unit;
+    var ca = cumulative(r.counter.shoes, u), fa = cumulative(r.flat.shoes, u);
+    var all = ca.concat(fa), lo = Math.min.apply(null, all), hi = Math.max.apply(null, all); if (hi === lo) hi = lo + 1;
+    var span = hi - lo, step = Math.pow(10, Math.floor(Math.log10(span / 4))); [1, 2, 5, 10].some(function (m) { if (span / (step * m) <= 5) { step *= m; return true; } });
+    lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+    var x = function (i) { return pad.l + i / (ca.length - 1) * (W - pad.l - pad.r); }, y = function (v) { return pad.t + (hi - v) / (hi - lo) * (H - pad.t - pad.b); };
+    var path = function (arr) { var s = ''; for (var i = 0; i < arr.length; i += 2) s += (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(arr[i]).toFixed(1); return s + 'L' + x(arr.length - 1).toFixed(1) + ' ' + y(arr[arr.length - 1]).toFixed(1); };
+    var grid = ''; for (var g = lo; g <= hi + 1e-9; g += step) grid += '<line x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + y(g) + '" y2="' + y(g) + '" class="' + (Math.abs(g) < 1e-9 ? 'cs-g0' : 'cs-g') + '"/><text x="' + (pad.l - 8) + '" y="' + (y(g) + 4) + '" class="cs-gt" text-anchor="end">' + money(g) + '</text>';
+    var xt = [0, 250, 500, 750, 1000].map(function (s) { return '<text x="' + x(s) + '" y="' + (H - 8) + '" class="cs-gt" text-anchor="' + (s === 1000 ? 'end' : s ? 'middle' : 'start') + '">' + (s ? s.toLocaleString() + ' shoes' : '0') + '</text>'; }).join('');
+    var last = ca.length - 1;
+    return '<div class="cs-chart" id="csChart"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Running result over 1,000 shoes: counter ' + money(ca[last]) + ', flat bettor ' + money(fa[last]) + '">' + grid + xt +
+      '<path d="' + path(fa) + '" class="cs-lf"/><path d="' + path(ca) + '" class="cs-lc"/><line id="csCross" class="cs-cross" y1="' + pad.t + '" y2="' + (H - pad.b) + '" x1="-10" x2="-10"/></svg>' +
+      '<div class="cs-legend"><span><i class="cs-key c"></i>Counter ' + money(ca[last], { plus: true }) + '</span><span><i class="cs-key f"></i>Flat bettor ' + money(fa[last], { plus: true }) + '</span></div><div class="cs-tip" id="csTip" hidden></div></div>';
+  }
+  function wireChart() {
+    var box = $('csChart'), r = sim.res; if (!box || !r) return;
+    var ca = cumulative(r.counter.shoes, sim.unit), fa = cumulative(r.flat.shoes, sim.unit);
+    var W = 720, L = 64, R = 16, svg = box.querySelector('svg'), cross = $('csCross'), tip = $('csTip');
+    function leave() { cross.setAttribute('x1', -10); cross.setAttribute('x2', -10); tip.hidden = true; }
+    svg.addEventListener('pointermove', function (e) {
+      var rect = svg.getBoundingClientRect(), px = (e.clientX - rect.left) / rect.width * W;
+      var i = Math.round((px - L) / (W - L - R) * (ca.length - 1)); if (i < 0 || i >= ca.length) { leave(); return; }
+      var xx = L + i / (ca.length - 1) * (W - L - R);
+      cross.setAttribute('x1', xx); cross.setAttribute('x2', xx);
+      tip.hidden = false; tip.innerHTML = '<b>After ' + i + ' shoe' + (i === 1 ? '' : 's') + '</b><span><i class="cs-key c"></i>Counter ' + money(ca[i], { plus: true }) + '</span><span><i class="cs-key f"></i>Flat ' + money(fa[i], { plus: true }) + '</span>';
+      tip.style.left = Math.min(rect.width - 170, Math.max(0, xx / W * rect.width + 12)) + 'px';
+    });
+    svg.addEventListener('pointerleave', leave);
+  }
+  function runSim() {
+    if (sim.running) return; sim.running = true; render();
+    var res = { leave: sim.leave, counter: { net: 0, wagered: 0, hands: 0, shoes: [] }, flat: { net: 0, wagered: 0, hands: 0, shoes: [] } }, done = 0;
+    function chunk() {
+      if (!visible || step !== 'table') { sim.running = false; return; }
+      var r = ShoeSim.run({ shoes: 50, pen: sim.pen, spread: sim.spread, leave: sim.leave, indexes: sim.indexes, rand: C.random });
+      ['counter', 'flat'].forEach(function (k) { res[k].net += r[k].net; res[k].wagered += r[k].wagered; res[k].hands += r[k].hands; res[k].shoes = res[k].shoes.concat(r[k].shoes); });
+      done += 50; var pg = $('ctSimProg'); if (pg) pg.textContent = done + ' of 1,000 shoes';
+      if (done < 1000) setTimeout(chunk, 0);
+      else { sim.res = res; sim.running = false; stats.sims++; saveStats(); render(); }
+    }
+    setTimeout(chunk, 30);
   }
 
   // ---------- wiring ----------
@@ -315,7 +431,16 @@
       saveStats(); render();
     });
     on('#ctIdxNext', function () { newIdx(); render(); });
-    var p = $('ctPractice'); if (p) p.onchange = function () { C.setPref('countPractice', p.checked); C.toast(p.checked ? 'Count practice is on at the blackjack table.' : 'Count practice is off.', '', 1800); };
+    var p = $('ctPractice'); if (p) p.onchange = function () { C.setPref('countPractice', p.checked); C.toast(p.checked ? 'Count practice is on at the blackjack table.' : 'Count practice is off.', '', 1800); render(); };
+    on('[data-fit]', function (b) { fitGame = b.dataset.fit; render(); });
+    on('[data-cfevery]', function (b) { var v = b.dataset.cfevery; C.setPref('countEvery', v === 'auto' ? 'auto' : +v); render(); });
+    on('[data-cfshow]', function (b) { C.setPref('countShow', b.dataset.cfshow === '1'); render(); });
+    on('[data-cfbet]', function (b) { C.setPref('countBetCheck', b.dataset.cfbet === '1'); render(); });
+    on('[data-cfunit]', function (b) { C.setPref('countUnit', +b.dataset.cfunit); render(); });
+    on('#ctGoTable', function () { if (!C.prefs.countPractice) C.setPref('countPractice', true); location.hash = '#blackjack'; });
+    on('[data-sim]', function (b) { var v = b.dataset.v; sim[b.dataset.sim] = v === 'true' ? true : v === 'false' ? false : +v; if (b.dataset.sim !== 'unit') sim.res = null; render(); });
+    on('#ctSimGo', runSim);
+    wireChart();
   }
   document.addEventListener('keydown', function (e) {
     if (!visible || $('modal').open || step !== 'run' || run.phase !== 'ask') return;
@@ -335,7 +460,7 @@
       '<h3>At the blackjack table</h3><table class="stat-table"><tbody>' +
       '<tr><td>Count checks</td><td>' + t.checks + '</td></tr><tr><td>Running count right</td><td>' + pct(t.rcRight, t.checks) + '</td></tr><tr><td>True count right</td><td>' + pct(t.tcRight, t.checks) + '</td></tr>' +
       '<tr><td>Count plays right (insurance and index plays)</td><td>' + (t.plays ? t.playsRight + ' of ' + t.plays : '–') + '</td></tr>' +
-      '<tr><td>Average bet at true count +1 or less</td><td>' + bet('low') + '</td></tr><tr><td>Average bet at true count +3 or more</td><td>' + bet('high') + '</td></tr></tbody></table>' +
+      '<tr><td>Bets that matched the ramp</td><td>' + pct(t.rampRight, t.ramp) + '</td></tr><tr><td>Average bet at true count +1 or less</td><td>' + bet('low') + '</td></tr><tr><td>Average bet at true count +3 or more</td><td>' + bet('high') + '</td></tr></tbody></table>' +
       '<p class="legend">A counter bets more when the count is high. If the second number isn\'t well above the first, the count isn\'t helping your bankroll yet.</p>' +
       '<p><a class="link" href="#count" id="statsToTrainer">Open the trainer</a></p>';
   }

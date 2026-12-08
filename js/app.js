@@ -37,13 +37,31 @@
     if (!counting() || phase !== 'bet' || busy) return;
     var d = Math.max(0.5, Math.round(decksLeft() * 2) / 2);
     cc = { step: 'rc', rcAns: 0, tcAns: 0, rc: rc, decks: d, tc: Counting.trueCount(rc, d) };
-    sinceCheck = 0; checkEvery = 2 + C.randInt(3);
+    sinceCheck = 0; checkEvery = nextEvery();
     renderCount();
   }
   function closeCountCheck() { cc = null; renderCount(); }
+  // How often the table asks for the count: 'auto' (every 2 to 4 hands), 1 (every hand) or 0 (only when you ask).
+  function nextEvery() { var e = C.prefs.countEvery; return e === 0 ? Infinity : e === 1 ? 1 : 2 + C.randInt(3); }
+  function renderHud() {
+    var el = $('countHud'); if (!el) return;
+    if (!counting() || !C.prefs.countShow || !shoe.length) { el.hidden = true; return; }
+    var S = Counting.signed, d = Math.max(0.5, Math.round(decksLeft() * 2) / 2), tc = liveTc(), u = Counting.units(tc);
+    el.innerHTML = '<span>Running<b>' + S(visibleRc()) + '</b></span><span>Decks left<b>' + d + '</b></span><span>True count<b' + (tc >= 2 ? ' class="hot"' : '') + '>' + S(tc) + '</b></span><span>Ramp<b>' + u + ' unit' + (u > 1 ? 's' : '') + ' (' + money(u * unitSize()) + ')</b></span>';
+    el.hidden = false;
+  }
+  // Did the bet follow the 1-to-8 ramp? Within half a unit counts; at +1 or less anything up to 1.5 units does.
+  function checkRamp(tc) {
+    var want = Counting.units(tc), unit = unitSize(), units = bet / unit;
+    var afford = Math.max(MIN_BET, Math.floor(wallet.balance / 5) * 5);
+    var ok = Math.abs(units - want) <= 0.5 || (want === 1 && units <= 1.5) || (want * unit > afford && bet >= afford - unit);
+    Counting.recordTable('ramp', ok);
+    if (!ok && C.prefs.countBetCheck !== false) C.toast('Bet check: at a true count of ' + Counting.signed(tc) + ' the ramp says ' + want + ' unit' + (want > 1 ? 's' : '') + ' (' + money(want * unit) + '). You bet ' + money(bet) + '.', '', 3200);
+  }
   function ccStepper(id, v) { return '<div class="cr-stepper"><button class="btn" data-cc="' + id + '" data-d="-1" aria-label="Minus one">−</button><output>' + Counting.signed(v) + '</output><button class="btn" data-cc="' + id + '" data-d="1" aria-label="Plus one">+</button></div>'; }
   function tcAccept(ans) { var x = cc.rc / cc.decks; return [Math.trunc(x), Math.floor(x), Math.round(x)].indexOf(ans) >= 0; }
   function renderCount() {
+    renderHud();
     var el = $('countCheck'); if (!el) return;
     $('btnCount').hidden = !counting();
     if (!cc || !counting() || phase !== 'bet') { el.hidden = true; el.innerHTML = ''; return; }
@@ -248,12 +266,16 @@
     var reshuffle = !shoe.length || shoe.length < shoeSize * 0.25;
     if (reshuffle) newShoe();
     if (counting()) {
-      if (reshuffle && handsInShoe === 0 && sinceCheck > 0) C.toast('New shoe. The count starts again at 0.', '', 1800);
-      Counting.recordTable('bet', true, { tc: Counting.trueCount(rc, Math.max(0.5, Math.round(decksLeft() * 2) / 2)), bet: bet });
+      var betTc = Counting.trueCount(rc, Math.max(0.5, Math.round(decksLeft() * 2) / 2));
+      Counting.recordTable('bet', true, { tc: betTc, bet: bet });
     }
     if (cc) closeCountCheck();
     handsInShoe++; sinceCheck++;
     busy = true; C.hideToast();
+    if (counting()) {
+      if (reshuffle && handsInShoe === 1 && sinceCheck > 1) C.toast('New shoe. The count starts again at 0.', '', 1800);
+      else checkRamp(betTc);
+    }
     buildSeats();
     wallet.take(bet); roundWager = bet;
     seats.forEach(function (s) { s.hands = [{ cards: [], bet: s.you ? bet : 25 }]; s.active = 0; });
@@ -480,7 +502,7 @@
     C.checkBroke(MIN_BET);
     if (counting()) {
       if (shoe.length < shoeSize * 0.25) C.toast('Shuffle on the next hand. The count resets to 0.', '', 2200);
-      else if (sinceCheck >= checkEvery) setTimeout(openCountCheck, 700);
+      else if (C.prefs.countEvery !== 0 && (C.prefs.countEvery === 1 || sinceCheck >= checkEvery)) setTimeout(openCountCheck, 700);
     }
   }
 
