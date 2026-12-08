@@ -12,7 +12,12 @@
     return (st.soft ? 'soft ' : 'hard ') + st.total;
   }
   function byId(a) { var o = {}; a.moves.forEach(function (m) { o[m.id] = m; }); return o; }
-  var CLOSE = 0.02; // EV gap (2% of a bet) under which we call it a close call
+  var CLOSE = 0.01; // EV gap (1% of a bet) under which we call it a close call
+  // Money over many hands, per $100 bet: "loses about $54".
+  // fine: show cents, for near-ties where whole dollars would look identical
+  function dollars(x, fine) { var d = Math.abs(x) * 100; return fine ? '$' + d.toFixed(2) : d < 0.5 ? 'less than $1' : 'about $' + Math.round(d); }
+  function per100(ev, fine) { return (ev >= 0 ? 'wins ' : 'loses ') + dollars(ev, fine); }
+  function cents(x) { var c = Math.max(1, Math.round(Math.abs(x) * 10000)); return c >= 100 ? '$' + (c / 100).toFixed(2) : c + (c === 1 ? ' cent' : ' cents'); }
 
   // Why the best move is best.
   function reason(ctx) {
@@ -28,9 +33,8 @@
       case 'hit':
         if (!st.soft && t <= 11) return 'No card can bust ' + (t === 8 || t === 11 ? 'an ' : 'a ') + t + ', so taking a card can only help.';
         if (st.soft) return 'A soft ' + t + ' can\'t bust on the next card because the Ace just drops to 1. Standing would only win ' + pct(s.win) + ' of the time, so take the free card.';
-        var cmp = h.lose < s.lose
-          ? 'Hitting, you lose ' + pct(h.lose) + ' of the time; standing, you lose ' + pct(s.lose) + '.'
-          : 'Hitting wins ' + pct(h.win) + ' of the time; standing wins only ' + pct(s.win) + '.';
+        var fine = Math.abs(h.ev - s.ev) < CLOSE;
+        var cmp = 'Over many hands, per $100 bet, hitting ' + per100(h.ev, fine) + ' and standing ' + per100(s.ev, fine) + '.';
         if (!weakUp) return 'The dealer\'s ' + U + ' is strong. They bust only ' + pct(db) + ' of the time, so a ' + t + ' rarely holds up. Hitting busts you ' + pct(bust1) + ' of the time, but it\'s still the better gamble. ' + cmp;
         return 'Only ' + pct(bust1) + ' of cards bust your ' + t + ', and the dealer\'s ' + U + ' busts just ' + pct(db) + ' of the time. ' + cmp;
       case 'double':
@@ -93,6 +97,65 @@
 
   function isClose(ctx, move) { return ctx.analysis.best.ev - move.ev < CLOSE; }
 
+  // What a wrong move costs. Close calls are still wrong: the money says so over many hands.
+  function costLine(ctx, move) {
+    var best = ctx.analysis.best, gap = best.ev - move.ev;
+    if (gap < CLOSE) return 'Close call, but still not the best play. Over many hands, ' + move.label.toLowerCase() + ' ' + per100(move.ev, true) + ' per $100 bet and ' + best.label.toLowerCase() + ' ' + per100(best.ev, true) + '. The gap is only ' + cents(gap) + ' per $100, but ' + best.label.toLowerCase() + ' still comes out ahead.';
+    return move.label + ' costs ' + dollars(gap) + ' per $100 bet over many hands compared with ' + best.label.toLowerCase() + '.';
+  }
+
+  function cardList(cards) { return cards.map(function (c) { return c === 1 ? 'A' : String(c); }).join('-'); }
+
+  // Composition: when the cards already in your hand change the answer (they can't come out of the shoe).
+  function composition(ctx) {
+    var st = ctx.st, up = ctx.up, e = ctx.engine, cards = ctx.cards;
+    if (!cards || st.soft || st.pairRank || st.total < 12 || st.total > 16 || !e.exactHitStand) return '';
+    var a = ctx.analysis, m = byId(a);
+    if (!m.hit || !m.stand) return '';
+    var playId = m.hit.ev > m.stand.ev ? 'hit' : 'stand';
+    var many = cards.length >= 3;
+    if (st.total === 16 && up === 10) {
+      if (!many) return 'Two-card 16 against a 10 is the closest call in blackjack, and hitting wins by a hair. Once your 16 has three or more cards, the answer depends on which cards. Small cards (Ace to 5) are the ones that save a 16 when you hit. If your 16 is built from them, like 10-4-2, you used up your own outs, so stand. If one of your cards is a 6, that is a card that would have busted you, so hit.';
+      var six = cards.indexOf(6) >= 0;
+      return 'Most charts say hit a 16 against a 10, but that is for two cards. Your ' + cardList(cards) + ' ' + (playId === 'stand'
+        ? 'already holds small cards that would have helped a hit, so fewer of them are left in the shoe. That tips it to stand.'
+        : (six ? 'holds a 6, a card that would have busted you, so the shoe is a little friendlier to a hit. That keeps it a hit.' : 'still comes out slightly better hitting.')) + ' The gap is tiny either way.';
+    }
+    if (!many) return '';
+    // other multi-card hands where the cards in hand flip the usual chart answer
+    var fastHit = e.hit(st.hard, st.ace, up).ev > e.stand(st.total, up).ev;
+    if ((fastHit ? 'hit' : 'stand') === playId) return '';
+    return 'The usual chart answer for ' + st.total + ' against a ' + upName(up) + ' is to ' + (fastHit ? 'hit' : 'stand') + '. Your ' + cardList(cards) + ' changes what is left in the shoe enough to make ' + (playId === 'hit' ? 'hitting' : 'standing') + ' slightly better.';
+  }
+
+  // The published count index for this spot, if there is one.
+  function countPlay(ctx) {
+    var K = ctx.counting || root.Counting;
+    if (!K || !K.indexFor || ctx.st.soft) return '';
+    var ix = K.indexFor(ctx.st, ctx.up, ctx.st.twoCards, !!(ctx.engine.rules && ctx.engine.rules.surrender));
+    if (!ix) return '';
+    return ix.hi.toLowerCase().replace(/^./, function (c) { return c.toUpperCase(); }) + ' at a true count of ' + K.signed(ix.idx) + ' or higher, ' + ix.lo.toLowerCase() + ' below.' + (ix.note && !(ctx.cards && ctx.cards.length >= 3) ? ' ' + ix.note : '');
+  }
+
+  // Popular beliefs behind a wrong move, and why they don't hold.
+  function myth(ctx, move) {
+    var st = ctx.st, up = ctx.up, e = ctx.engine, best = ctx.analysis.best, t = st.total, U = upName(up);
+    var db = e.dealerOutcomes(up)[5], bust1 = e.bustChance(st.hard, st.ace), id = move.id;
+    if (st.pairRank === 10 && id === 'split') return '"Two hands are better than one." A 20 is your best hand short of blackjack. Splitting it trades a likely win for two hands that each start from a 10.';
+    if (st.pairRank === 5 && id === 'split') return '"A pair is always worth splitting." Two 5s are a 10, a strong hand to build on. Split, they become two weak hands starting from 5.';
+    if (st.pairRank === 8 && best.id === 'split') return '"Don\'t split 8s against a strong card, you\'ll just lose twice." Sixteen is the worst total in blackjack. Two hands that start from 8 lose less money together than one 16 does.';
+    if (best.id === 'surrender' && (id === 'hit' || id === 'stand')) return '"Surrender is giving up." Losing half your bet every time is cheaper than playing a hand that loses this often.';
+    if (best.id === 'double' && id === 'hit') return st.soft
+      ? '"Never double on a soft hand." The Ace means one card can\'t bust you, and the dealer\'s ' + U + ' busts ' + pct(db) + ' of the time. That is exactly when more money should be on the table.'
+      : '"Don\'t risk more money." When you\'re the favorite, the extra bet is where the profit comes from. Skipping good doubles is one of the most common leaks.';
+    if (st.soft && t === 18 && id === 'stand' && best.id === 'hit') return '"18 is a good hand, always stand." Against a ' + U + ', the dealer finishes on 19 or more often enough that soft 18 loses money standing. A hit can\'t bust you, so improving it is free.';
+    if (st.soft && t <= 17 && id === 'stand') return '"Stand on 17, like the dealer." A soft ' + t + ' only wins if the dealer busts, and one more card can\'t bust you.';
+    if (!st.soft && t === 12 && (up === 2 || up === 3) && id === 'stand' && best.id === 'hit') return '"Never hit a 12, you might bust." Only tens bust a 12, ' + pct(bust1) + ' of cards. A dealer ' + U + ' busts just ' + pct(db) + ' of the time, too rarely to sit on 12.';
+    if (!st.soft && t >= 12 && t <= 16 && (up >= 7 || up === 1) && id === 'stand' && (best.id === 'hit' || best.id === 'surrender')) return '"Don\'t bust, let the dealer bust." The dealer\'s ' + U + ' busts only ' + pct(db) + ' of the time. Standing on ' + t + ' wins only when they do, so you need to improve your hand even though it can bust.';
+    if (!st.soft && t >= 12 && t <= 16 && up >= 2 && up <= 6 && id === 'hit' && best.id === 'stand') return '"' + t + ' is too low to stand on." Against a ' + U + ', the dealer is the one likely to bust (' + pct(db) + '). Hitting puts that risk on you instead: ' + pct(bust1) + ' of cards bust your ' + t + '.';
+    return '';
+  }
+
   /** Pop-up content explaining a move (chosen by the player, or tapped in the coach). */
   function whyMove(ctx, move) {
     var best = ctx.analysis.best, right = move.id === best.id;
@@ -102,13 +165,18 @@
     } else {
       html = '<h2 class="bad-h">' + move.label + ' isn\'t the best play. ' + best.label + ' is.</h2>' + html +
         '<div class="compare">' + oddsBlock(move, move.label) + oddsBlock(best, best.label + ' (best)') + '</div>';
-      if (isClose(ctx, move)) html += '<p class="close">Close call: these two plays are nearly equal.</p>';
+      html += '<p class="close">' + costLine(ctx, move) + '</p>';
+      var my = isClose(ctx, move) ? '' : myth(ctx, move);
+      if (my) html += '<p class="myth"><b>Common myth:</b> ' + my + '</p>';
     }
     var note = bustNote(ctx, move);
     var sm = (move.id === 'split' || best.id === 'split') ? splitMath(ctx) : '';
-    html += (note ? '<p class="note">' + note + '</p>' : '') + '<h3>Why ' + best.label.toLowerCase() + '?</h3><p>' + reason(ctx) + '</p>' + (sm ? '<p class="split-math">' + sm + '</p>' : '');
+    var cd = composition(ctx), cp = countPlay(ctx);
+    html += (note ? '<p class="note">' + note + '</p>' : '') + '<h3>Why ' + best.label.toLowerCase() + '?</h3><p>' + reason(ctx) + '</p>' + (sm ? '<p class="split-math">' + sm + '</p>' : '') +
+      (cd ? '<p class="cd-note"><b>Your cards matter here.</b> ' + cd + '</p>' : '') +
+      (cp ? '<p class="count-note"><b>Card counters:</b> ' + cp + '</p>' : '');
     return html;
   }
 
-  root.Explain = { reason: reason, whyMove: whyMove, bustNote: bustNote, splitMath: splitMath, isClose: isClose, pct: pct, upName: upName, handName: handName, oddsBlock: oddsBlock };
+  root.Explain = { reason: reason, whyMove: whyMove, costLine: costLine, myth: myth, composition: composition, countPlay: countPlay, per100: per100, bustNote: bustNote, splitMath: splitMath, isClose: isClose, pct: pct, upName: upName, handName: handName, oddsBlock: oddsBlock };
 })(this);

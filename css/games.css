@@ -826,6 +826,9 @@ button.vp-mini-c { background: none; border: 0; padding: 0; font: inherit; } .vp
 }
 
 /* Split vs. one hand: the money comparison */
+.myth, .cd-note, .count-note { margin: 10px 0 4px; padding: 10px 12px; border-left: 3px solid #a8322d; background: #f4efe1; border-radius: 0 8px 8px 0; color: #3b3427; font-size: 14px; line-height: 1.5; }
+.cd-note { border-left-color: #c9a03a; }
+.count-note { border-left-color: #2f6b4a; }
 .split-math { margin: 10px 0 4px; padding: 10px 12px; border-left: 3px solid #c9a03a; background: #f4efe1; border-radius: 0 8px 8px 0; color: #3b3427; font-size: 14px; line-height: 1.5; }
 
 /* ---------- Hold'em: players around an oval table ---------- */

@@ -30,8 +30,8 @@
     var vals = d.cards.map(rv), up = rv(d.up), hard = vals.reduce(function (a, b) { return a + b; }, 0), ace = vals.indexOf(1) >= 0;
     var s = { hard: hard, ace: ace, total: BJ.eff(hard, ace), soft: BJ.isSoft(hard, ace), twoCards: vals.length === 2,
       pairRank: vals.length === 2 && vals[0] === vals[1] ? vals[0] : null, afterSplit: !!d.afterSplit, splitAces: !!d.splitAces, canResplit: !!d.canResplit };
-    var e = new BJ.Engine(d.rules, vals.concat([up]));
-    return { st: s, up: up, analysis: e.analyze(s, up), engine: e };
+    var e = new BJ.Engine(Object.assign({ exact: true }, d.rules), vals.concat([up]));
+    return { st: s, up: up, analysis: e.analyze(s, up), engine: e, cards: vals };
   }
   function moveById(ctx, id) { return ctx.analysis.moves.filter(function (m) { return m.id === id; })[0]; }
   function isIns(m) { return m.game === 'blackjack' && (m.data.kind === 'ins' || m.data.kind === 'even'); }
@@ -97,8 +97,9 @@
     if (m.game === 'blackjack') {
       var ctx = bjCtx(d), mv = moveById(ctx, ans), best = ctx.analysis.best, note = Explain.bustNote(ctx, mv);
       return '<div class="compare">' + Explain.oddsBlock(mv, mv.label) + Explain.oddsBlock(best, best.label + ' (best)') + '</div>' +
-        (Explain.isClose(ctx, mv) ? '<p class="close">Close call: these two plays are nearly equal, but ' + best.label.toLowerCase() + ' still comes out ahead over many hands.</p>' : '') +
-        (note ? '<p class="note">' + note + '</p>' : '');
+        (mv.id !== best.id ? '<p class="close">' + Explain.costLine(ctx, mv) + '</p>' : '') +
+        (note ? '<p class="note">' + note + '</p>' : '') +
+        (!Explain.isClose(ctx, mv) && Explain.myth(ctx, mv) ? '<p class="myth"><b>Common myth:</b> ' + Explain.myth(ctx, mv) + '</p>' : '');
     }
     if (m.game === 'threecard') {
       var a = ThreeCard.analyze(d.hand);
@@ -122,7 +123,10 @@
     }
     if (m.game === 'blackjack') {
       var ctx = bjCtx(d), sm = (ctx.analysis.best.id === 'split' || m.chosen === 'split') ? Explain.splitMath(ctx) : '';
-      return '<p>' + Explain.reason(ctx) + '</p>' + (sm ? '<p class="split-math">' + sm + '</p>' : '');
+      var cd = Explain.composition(ctx), cp = Explain.countPlay(ctx);
+      return '<p>' + Explain.reason(ctx) + '</p>' + (sm ? '<p class="split-math">' + sm + '</p>' : '') +
+        (cd ? '<p class="cd-note"><b>Your cards matter here.</b> ' + cd + '</p>' : '') +
+        (cp ? '<p class="count-note"><b>Card counters:</b> ' + cp + '</p>' : '');
     }
     if (m.game === 'threecard') { var a = ThreeCard.analyze(d.hand); return '<p>' + ThreeCard.verdict(a) + '</p>' + ThreeCard.oddsRows(a) + '<p class="note">The simple rule: play queen-6-4 or better, fold anything lower.</p>'; }
     if (m.game === 'holdem') {

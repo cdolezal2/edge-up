@@ -110,7 +110,7 @@
   function rules() { return { h17: settings.h17, das: settings.das, surrender: settings.surrender, bjPays: 1.5, decks: DECKS }; }
   function engineFor(removed) {
     var key = removed.slice().sort().join(',');
-    if (!engineCache[key]) engineCache[key] = new Engine(rules(), removed);
+    if (!engineCache[key]) engineCache[key] = new Engine(Object.assign({ exact: true }, rules()), removed);
     return engineCache[key];
   }
   function houseEdge() { if (edgeCache === null) edgeCache = -new Engine(rules()).gameEV(); return edgeCache; }
@@ -146,7 +146,7 @@
       return !((m.id === 'double' || m.id === 'split') && seat.you && wallet.balance < hand.bet);
     });
     a.best = a.moves.reduce(function (p, c) { return c.ev > p.ev + 1e-12 ? c : p; });
-    return { st: st, up: up, analysis: a, engine: e };
+    return { st: st, up: up, analysis: a, engine: e, cards: hand.cards.map(function (c) { return c.v; }) };
   }
 
   // ---------- rendering ----------
@@ -252,7 +252,7 @@
     if (ix) ins = '<p class="hint"><b>Count play.</b> ' + ix.name + ' changes with the count: ' + ix.hi.toLowerCase() + ' at a true count of ' + Counting.signed(ix.idx) + ' or higher, ' + ix.lo.toLowerCase() + ' below. Use your count.</p>';
     $('coach').innerHTML =
       '<div class="coach-head"><span class="rec">Coach: ' + best.label + '</span><span class="sub">your ' + X.handName(ctx.st) + ' vs. dealer ' + X.upName(ctx.up) + '</span></div>' +
-      '<p>' + X.reason(ctx) + '</p>' + ins +
+      '<p>' + X.reason(ctx) + '</p>' + (X.composition(ctx) ? '<p class="cd-note"><b>Your cards matter here.</b> ' + X.composition(ctx) + '</p>' : '') + ins +
       '<table class="moves"><thead><tr><th>Move</th><th>Win</th><th>Push</th><th>Lose</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>';
     $('coach').querySelectorAll('[data-why]').forEach(function (b) {
       b.onclick = function () { C.openModal(X.whyMove(ctx, a.moves.filter(function (x) { return x.id === b.dataset.why; })[0])); };

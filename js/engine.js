@@ -82,6 +82,7 @@
   function Engine(rules, removed) {
     this.rules = Object.assign({}, DEFAULT_RULES, rules || {});
     this.P = shoeProbs(this.rules.decks, removed);
+    this.removed = (removed || []).slice();
     var P = this.P;
     this.dealer = makeDealer(this.rules, P);
     this._stand = {}; this._best = {}; this._hit = {};
@@ -159,6 +160,62 @@
     return acc;
   };
 
+  // Exact stand and hit for one hand: every card the player and dealer draw comes out of the shoe.
+  // The fast model above only removes the cards already on the table, which is enough except in
+  // near-ties like 16 vs 10, where which small cards you hold decides the play.
+  // Returns null for an infinite deck. Only used for hard totals, where these cases live.
+  Engine.prototype.exactHitStand = function (hard, ace, up) {
+    var decks = this.rules.decks, h17 = this.rules.h17;
+    if (!decks) return null;
+    var n = [0]; for (var r = 1; r <= 10; r++) n.push(decks * (r === 10 ? 16 : 4));
+    this.removed.forEach(function (r) { if (n[r] > 0) n[r]--; });
+    var dm = {}, pm = {};
+    function dist(hd, ac, first) {
+      var k = n.join(',') + '|' + hd + (ac ? 'a' : '') + (first ? 'f' : '');
+      if (dm[k]) return dm[k];
+      var t = eff(hd, ac), out = [0, 0, 0, 0, 0, 0];
+      if (t > 21) out[5] = 1;
+      else if (t >= 17 && !(h17 && t === 17 && isSoft(hd, ac))) out[t - 17] = 1;
+      else {
+        var excl = first ? (up === 10 ? 1 : up === 1 ? 10 : 0) : 0, tot = 0, c, i; // dealer peeked: no blackjack
+        for (c = 1; c <= 10; c++) if (c !== excl) tot += n[c];
+        for (c = 1; c <= 10; c++) {
+          if (c === excl || !n[c]) continue;
+          var w = n[c] / tot; n[c]--;
+          var d = dist(hd + c, ac || c === 1, false); n[c]++;
+          for (i = 0; i < 6; i++) out[i] += w * d[i];
+        }
+      }
+      dm[k] = out; return out;
+    }
+    function stand(t) {
+      if (t > 21) return outcome(-1, 0, 0, 1);
+      var d = dist(up, up === 1, true), w = d[5], p = 0, l = 0;
+      for (var i = 0; i < 5; i++) { var dt = 17 + i; if (t > dt) w += d[i]; else if (t === dt) p += d[i]; else l += d[i]; }
+      return outcome(w - l, w, p, l);
+    }
+    function best(hd, ac) {
+      var t = eff(hd, ac);
+      if (t > 21) return outcome(-1, 0, 0, 1);
+      var k = n.join(',') + '|' + hd + (ac ? 'a' : '');
+      if (pm[k]) return pm[k];
+      var s = stand(t), o = s;
+      if (t < 21) { var h = hit(hd, ac); if (h.ev > s.ev) o = h; }
+      pm[k] = o; return o;
+    }
+    function hit(hd, ac) {
+      var tot = 0, acc = outcome(0, 0, 0, 0), c;
+      for (c = 1; c <= 10; c++) tot += n[c];
+      for (c = 1; c <= 10; c++) {
+        if (!n[c]) continue;
+        var p = n[c] / tot; n[c]--;
+        addScaled(acc, best(hd + c, ac || c === 1), p); n[c]++;
+      }
+      return acc;
+    }
+    return { stand: stand(eff(hard, ace)), hit: hit(hard, ace) };
+  };
+
   /**
    * Analyze a decision.
    * state: { hard, ace, pairRank (rank or null), twoCards (bool), afterSplit (bool), canResplit (bool) }
@@ -167,9 +224,14 @@
   Engine.prototype.analyze = function (state, up) {
     var r = this.rules, moves = [];
     var t = eff(state.hard, state.ace);
-    var s = this.stand(t, up);
+    var s = this.stand(t, up), h = t < 21 ? this.hit(state.hard, state.ace, up) : null;
+    // rules.exact: settle near-ties on hard 12-16 with the exact, card-by-card math
+    if (r.exact && h && !isSoft(state.hard, state.ace) && t >= 12 && Math.abs(h.ev - s.ev) < 0.015) {
+      var x = this.exactHitStand(state.hard, state.ace, up);
+      if (x) { s = x.stand; h = x.hit; }
+    }
     moves.push(Object.assign({ id: 'stand', label: 'Stand' }, s));
-    if (t < 21) moves.push(Object.assign({ id: 'hit', label: 'Hit' }, this.hit(state.hard, state.ace, up)));
+    if (h) moves.push(Object.assign({ id: 'hit', label: 'Hit' }, h));
     var canDouble = state.twoCards && t < 21 && (!state.afterSplit || r.das) && !state.splitAces;
     if (canDouble) moves.push(Object.assign({ id: 'double', label: 'Double' }, this.double(state.hard, state.ace, up)));
     if (state.twoCards && state.pairRank && (!state.afterSplit || state.canResplit)) {

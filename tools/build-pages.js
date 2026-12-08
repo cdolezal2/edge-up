@@ -110,13 +110,21 @@ function bjAnalyze(hand, up, rules) {
   const st = { hard, ace, total: BJ.eff(hard, ace), soft: BJ.isSoft(hard, ace), pairRank: a === b ? a : null, twoCards: true, afterSplit: false };
   const engine = new BJ.Engine(rules, [a, b, up]);
   const analysis = engine.analyze(st, up);
-  return { st, up, analysis, engine };
+  return { st, up, analysis, engine, cards: [a, b], counting: COUNTING };
 }
 function chartCode(hand, up, rules) {
   const ctx = bjAnalyze(hand, up, rules);
   const m = {}; ctx.analysis.moves.forEach(x => { m[x.id] = x; });
   const fb = m.hit && m.hit.ev > m.stand.ev ? 'h' : 's';
   return { stand: 'S', hit: 'H', split: 'P', double: fb === 'h' ? 'D' : 'Ds', surrender: fb === 'h' ? 'Rh' : 'Rs' }[ctx.analysis.best.id];
+}
+// Common myth behind the tempting wrong move, multi-card note, and the count play.
+function extras(ctx) {
+  const best = ctx.analysis.best;
+  let myth = '';
+  ctx.analysis.moves.forEach(m => { if (!myth && m.id !== best.id && !Explain.isClose(ctx, m)) myth = Explain.myth(ctx, m); });
+  const cd = Explain.composition(ctx), cp = Explain.countPlay(ctx);
+  return (myth ? `<h2>The common myth</h2><p>${myth}</p>\n` : '') + (cd ? `<h2>When your cards matter</h2><p>${cd}</p>\n` : '') + (cp ? `<h2>For card counters</h2><p>${cp}</p>\n` : '');
 }
 function bjPage(hand, up) {
   const ctx = bjAnalyze(hand, up, US), best = ctx.analysis.best;
@@ -153,7 +161,7 @@ function bjPage(hand, up) {
 <p class="small">You hold ${handText}${example}, and the dealer shows ${upWord(up)}. The dealer has already checked for blackjack. Odds are exact for ${RULES_TEXT}.</p>
 <table class="odds"><thead><tr><th>Move</th><th>Win</th><th>Push</th><th>Lose</th></tr></thead><tbody>${rows}</tbody></table>
 <p class="small">With ${upWord(up)} showing, the dealer busts ${pctS(dealerBust)} of the time.</p>
-${hand.kind === 'pair' && Explain.splitMath(ctx) ? `<h2>Two bets or one</h2><p>${Explain.splitMath(ctx)}</p>\n` : ''}${ruleNote}
+${hand.kind === 'pair' && Explain.splitMath(ctx) ? `<h2>Two bets or one</h2><p>${Explain.splitMath(ctx)}</p>\n` : ''}${extras(ctx)}${ruleNote}
 <h2>${hand.name} against other upcards</h2><div class="ups">${others}</div>
 <p><a href="index.html">See the full basic strategy chart</a></p>`,
     faq: [[q, ans]],
@@ -441,10 +449,12 @@ ${b.alt ? `<p>${esc(b.alt[0])}: ${sbPct(b.alt[1])} house edge.</p>` : ''}
 // =====================================================================
 // Hub, sitemap
 // =====================================================================
+let COUNTING = null;
 const COUNT_IDX = (function () {
   const vm = require('vm'), noop = () => {};
   const ctx = { Core: { $: () => null, load: (k, d) => d, save: noop, register: noop, money: String, prefs: {} }, document: { addEventListener: noop, querySelectorAll: () => [] } };
   vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/counting.js'), 'utf8'), ctx);
+  COUNTING = ctx.Counting;
   return ctx.Counting.IDX;
 })();
 const ARTICLES = require('./articles.js')({ bjEdge: -new BJ.Engine(US).gameEV(), SB, SB_GAME, sbSlug, IDX: COUNT_IDX });
