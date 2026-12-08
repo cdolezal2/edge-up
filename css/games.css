@@ -1076,3 +1076,20 @@ button.vp-mini-c { background: none; border: 0; padding: 0; font: inherit; } .vp
 .dc-chart circle { stroke: #141c33; stroke-width: 2; } .dc-chart circle.y { fill: #3fae6a; } .dc-chart circle.n { fill: #141c33; stroke: #e0675d; }
 .dc-done .cr-chart-key { flex-wrap: wrap; color: #9fb0d6; }
 @media (max-width: 560px) { .dc-hud b { font-size: 16px; } .dc-stage { min-height: 300px; } .dc-big { font-size: 56px; } .dc-score > b { font-size: 44px; } .dc-keys { grid-template-columns: repeat(3, 60px); } }
+
+/* counting trainer: running count ladder */
+.cr-ladder { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; counter-reset: none; }
+.cr-ladder li { position: relative; display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border-radius: 10px; background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.08); }
+.cr-ladder b { font-size: 18px; color: #d6d2c4; line-height: 1.1; } .cr-ladder small { font-size: 11.5px; color: #a9a48f; }
+.cr-ladder li.done { background: rgba(47,138,85,.22); border-color: rgba(63,174,106,.6); } .cr-ladder li.done b { color: #fff; } .cr-ladder li.done small { color: #9be3b4; }
+.cr-ladder li.on { border-color: #f1d17a; background: rgba(241,209,122,.12); } .cr-ladder li.on b { color: #f1d17a; }
+.cr-ladder li.locked { opacity: .45; }
+.cr-level { padding: 14px 16px; border-radius: 12px; background: rgba(241,209,122,.06); border: 1px solid rgba(241,209,122,.25); }
+.cr-level-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.cr-level .cr-kicker { color: #f1d17a; font-weight: 700; }
+.cr-level h2 { margin: 2px 0 0; }
+.cr-level-pace { text-align: right; display: flex; flex-direction: column; } .cr-level-pace b { font-size: 26px; color: #f1d17a; font-variant-numeric: tabular-nums; line-height: 1.1; } .cr-level-pace small { font-size: 12px; color: #b9b39c; }
+.cr-level p { margin: 10px 0 0; }
+.cr-level-bar { position: relative; height: 10px; border-radius: 5px; background: rgba(0,0,0,.35); margin: 12px 0 18px; }
+.cr-level-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: linear-gradient(90deg, #8a6a1e, #f1d17a); }
+.cr-level-bar span { position: absolute; top: 13px; font-size: 11px; color: #a9a48f; } .cr-level-bar span:last-child { right: 0; }
