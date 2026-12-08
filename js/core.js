@@ -84,6 +84,8 @@
     if (-r.net > b.biggestLoss) b.biggestLoss = round2(-r.net);
     var em = typeof r.edge === 'number' && isFinite(r.edge) ? r.edge * r.wagered : 0;
     b.edgeMoney = round2(b.edgeMoney + em);
+    // Last 100 rounds' house edge on the bets chosen, for the players club's recent-play numbers.
+    if (r.wagered > 0 && typeof r.edge === 'number' && isFinite(r.edge)) { b.recentEdge = b.recentEdge || []; b.recentEdge.push(Math.round(r.edge * 1e5) / 1e5); if (b.recentEdge.length > 100) b.recentEdge.shift(); }
     if (session && session.game === game) { session.rounds++; session.wagered += r.wagered; session.net += r.net; session.edgeMoney += em; }
     logPoint(game, r.net);
     saveStats();

@@ -169,13 +169,13 @@
   // test is whether you play the way that loses the least. Win rate is shown next to what perfect play gets.
   var NEED = 100;
   var READY = {
-    blackjack: { acc: 0.95, par: 0.464, parText: 'Perfect play wins about 46% of hands that don\'t push.', skill: 'decisions right' },
-    holdem: { acc: 0.85, skill: 'calls and folds right' },
-    threecard: { acc: 0.95, skill: 'play or fold right' },
-    videopoker: { acc: 0.95, skill: 'holds right' },
-    craps: { edge: 0.015, par: 0.493, parText: 'The pass line wins 49.3% of the time.', skill: 'edge on your bets' },
-    roulette: { edge: 0.053, par: 0.474, parText: 'Red or black wins 47.4% on a double-zero wheel.', skill: 'edge on your bets' },
-    baccarat: { edge: 0.0125, par: 0.507, parText: 'Banker wins 50.7% of hands that don\'t tie.', skill: 'edge on your bets' },
+    blackjack: { unit: 'decisions', acc: 0.95, par: 0.464, parText: 'Perfect play wins about 46% of hands that don\'t push.', skill: 'decisions right' },
+    holdem: { unit: 'decisions', acc: 0.85, skill: 'calls and folds right' },
+    threecard: { unit: 'hands', acc: 0.95, skill: 'play or fold right' },
+    videopoker: { unit: 'hands', acc: 0.95, skill: 'holds right' },
+    craps: { unit: 'rolls', edge: 0.015, par: 0.493, parText: 'The pass line wins 49.3% of the time.', skill: 'edge on your bets' },
+    roulette: { unit: 'spins', edge: 0.053, par: 0.474, parText: 'Red or black wins 47.4% on a double-zero wheel.', skill: 'edge on your bets' },
+    baccarat: { unit: 'hands', edge: 0.0125, par: 0.507, parText: 'Banker wins 50.7% of hands that don\'t tie.', skill: 'edge on your bets' },
   };
   function readiness(game) {
     var b = (C.stats().games[game] || {}).casino || {}, R = READY[game], n = b.rounds || 0;
@@ -190,19 +190,35 @@
       skillOk = e !== null && e <= R.edge; skillVal = e;
       skillTxt = e === null ? 'No bets yet' : (e * 100).toFixed(2) + '% ' + R.skill + ' (need ' + (R.edge * 100).toFixed(1) + '% or less)';
     }
+    // Recent play: the last 100 decisions (or, for bet-choice games, the last 100 rounds' bets).
+    // Coach-off play counts first, since that's what the casino-ready test uses; otherwise coach-on.
+    var last = null, modes = [['casino', ''], ['teach', 'coach on']];
+    for (var mi = 0; mi < modes.length && !last; mi++) {
+      var mb = (C.stats().games[game] || {})[modes[mi][0]] || {};
+      var arr = R.acc ? mb.recent : (mb.recentEdge || []).map(function (x) { return x <= R.edge + 1e-9 ? 1 : 0; });
+      if (arr && arr.length) { var good = arr.reduce(function (x, y) { return x + y; }, 0); last = { pct: good / arr.length, miss: arr.length - good, n: arr.length, mode: modes[mi][1] }; }
+    }
     var isReady = n >= NEED && skillOk;
     var state = isReady ? 'ready' : n === 0 ? 'new' : n < NEED ? 'play' : 'work';
     var status = isReady ? 'Casino ready' : n === 0 ? 'Not started' : n < NEED ? (NEED - n) + ' more hands' : 'Keep practicing';
-    return { game: game, name: { holdem: 'Hold\'em', threecard: 'Three Card', videopoker: 'Video Poker' }[game] || GAMES.filter(function (g) { return g.id === game; })[0].name, n: n, won: won, decided: decided, ready: isReady, state: state, status: status, skillOk: skillOk, skillTxt: skillTxt, par: R.par, parText: R.parText };
+    return { game: game, name: { holdem: 'Hold\'em', threecard: 'Three Card', videopoker: 'Video Poker' }[game] || GAMES.filter(function (g) { return g.id === game; })[0].name, n: n, won: won, decided: decided, ready: isReady, state: state, status: status, last: last, unit: R.unit, kind: R.acc ? 'decision' : 'bet', skillOk: skillOk, skillTxt: skillTxt, par: R.par, parText: R.parText };
   }
   function readyGrid(list, light) {
     return '<div class="ready-grid' + (light ? ' light' : '') + '">' + list.map(function (r) {
       return '<div class="rg-item rg-' + r.state + '"><div class="rg-top"><b>' + r.name + '</b><span class="rg-pill">' + r.status + '</span></div>' +
-        '<div class="rg-won"><b>' + (r.won === null ? '–' : Math.round(r.won * 100) + '%') + '</b><span>hands won' + (r.decided ? '' : '') + '</span></div>' +
+        (light ? '<div class="rg-won"><b>' + (r.won === null ? '–' : Math.round(r.won * 100) + '%') + '</b><span>hands won</span></div>' : lastHtml(r)) +
         '<div class="meter" title="' + Math.min(r.n, NEED) + ' of ' + NEED + ' hands with the coach off"><span style="width:' + Math.round(Math.min(1, r.n / NEED) * 100) + '%"></span></div>' +
         '<small>' + Math.min(r.n, NEED) + ' of ' + NEED + ' hands, coach off</small>' +
         (light ? '<small class="rg-skill ' + (r.skillOk ? 'ok' : '') + '">' + r.skillTxt + '</small>' + (r.parText ? '<small>' + r.parText + '</small>' : '') : '') + '</div>';
     }).join('') + '</div>';
+  }
+  function lastHtml(r) {
+    var L = r.last, bets = r.kind === 'bet';
+    if (!L) return '<div class="rg-won"><b>–</b><span>' + (bets ? 'No bets yet' : 'No decisions yet') + '</span></div>';
+    var unit = L.n === 1 ? r.unit.replace(/s$/, '') : r.unit;
+    var miss = L.miss ? '<span class="rg-miss">' + L.miss + (bets ? ' costly bet' : ' mistake') + (L.miss > 1 ? 's' : '') + '</span>' : '<span class="rg-miss ok">No ' + (bets ? 'costly bets' : 'mistakes') + '</span>';
+    return '<div class="rg-won"><b>' + Math.round(L.pct * 100) + '%</b><span>' + (bets ? 'good bets' : 'right') + '</span></div>' +
+      '<small class="rg-last">Last ' + (L.n === 1 ? '' : L.n + ' ') + unit + (L.mode ? ', ' + L.mode : '') + '</small>' + miss;
   }
   function readinessStrip() { return readyGrid(GAMES.map(function (g) { return readiness(g.id); }), true); }
 
