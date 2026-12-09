@@ -74,7 +74,7 @@
     if (win) wallet.give(win);
     var net = win - roundWager;
     C.recordRound('videopoker', { wagered: roundWager, net: net, edge: 1 - ret() });
-    result = { cat: cat, win: win, net: net };
+    result = { cat: cat, win: win, net: net, bet: roundWager };
     phase = 'bet'; roundWager = 0; render();
     C.checkBroke(denom);
   }
@@ -144,10 +144,19 @@
     $('vpHand').querySelectorAll('.vp-card').forEach(function (b) { b.onclick = function () { toggle(+b.dataset.i); }; });
     var msg = '';
     if (phase === 'hold') msg = 'Tap the cards to hold, then Draw.';
-    else if (result) msg = result.cat ? '<b>' + E.CATS[result.cat] + '</b> pays ' + money(result.win) : 'No win. ' + (result.net < 0 ? money(-result.net) + ' lost.' : '');
+    else if (result) {
+      // the net for the hand, big and signed, then what paid
+      var n = result.net, kind = n > 0 ? 'up' : n < 0 ? 'down' : 'even';
+      var big = n > 0 ? '+' + money(n) : n < 0 ? '−' + money(-n) : 'Even';
+      var what = result.cat ? '<b>' + E.CATS[result.cat] + '</b> pays ' + money(result.win) + ' on your ' + money(result.bet) + ' bet' + (n === 0 ? ': you get your bet back.' : '.') : 'No paying hand. You lose your ' + money(result.bet) + ' bet.';
+      msg = '<span class="vp-net ' + kind + '">' + big + '</span><span class="vp-what">' + what + '</span>';
+    }
     else if (phase === 'bet') msg = 'Bet ' + coins + ' coin' + (coins > 1 ? 's' : '') + ' of ' + money(denom) + ', then Deal.';
     $('vpMsg').innerHTML = msg;
-    $('vpMsg').className = 'vp-msg' + (result && result.cat ? ' win' : '');
+    $('vpMsg').className = 'vp-msg' + (result ? ' done' : '') + (result && result.cat ? ' win' : '');
+    var scr = $('vpHand').parentNode, won = !!(result && result.net > 0);
+    scr.classList.toggle('won', won); scr.classList.toggle('big', won && result.cat >= 5);
+    scr.classList.toggle('lost', !!(result && result.net < 0));
     $('vpCoinsN').textContent = coins;
     $('vpBetAmt').textContent = money(bet());
     $('vpDeal').textContent = phase === 'hold' || phase === 'drawing' ? 'Draw' : result ? 'Deal again' : 'Deal';
