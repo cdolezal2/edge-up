@@ -7,4 +7,4 @@ compatibility_date = "2026-05-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "edge-up"
-database_id = "REPLACE_WITH_DATABASE_ID"
+database_id = "9403721d-2401-47b4-b870-01b898845569"

@@ -392,6 +392,22 @@
     }
     return out;
   }
+  // Name plates sit outside the rail. If a plate still lands on that player's cards (narrow screens,
+  // side seats), slide the cards toward the middle of the table until they're clear.
+  function unstack(felt) {
+    var fr = felt.getBoundingClientRect(), cxF = fr.left + fr.width / 2, cyF = fr.top + fr.height / 2;
+    felt.querySelectorAll('.he-seatplate').forEach(function (pl) {
+      var seat = $('heSeat' + pl.dataset.seat); if (!seat) return;
+      var cards = seat.querySelector('.he-cards'), a = pl.getBoundingClientRect(), b = cards.getBoundingClientRect();
+      if (!b.width) return;
+      var ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      if (ox <= -4 || oy <= -4) return;
+      var mx = (b.left + b.width / 2) - cxF, my = (b.top + b.height / 2) - cyF, dx = 0, dy = 0;
+      // move along whichever axis needs the smaller shift, toward the center
+      if (ox + 6 < oy + 6 && Math.abs(mx) > 20) dx = (mx > 0 ? -1 : 1) * (ox + 6); else dy = (my > 0 ? -1 : 1) * (oy + 6);
+      seat.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))';
+    });
+  }
   function collected() { return T.seats.reduce(function (a, s) { return a + s.contrib - s.bet; }, 0); }
   function setupBlurb() {
     return '<p class="he-setup-note"><b>Blinds</b> are forced bets that start every pot. Before the cards are dealt, the two players to the left of the dealer button put in the <b>small blind</b> and the <b>big blind</b>. The button moves one seat each hand, so everyone pays them in turn. There are <b>no antes</b> at this table: antes show up in tournaments and some high-stakes games, not in a regular casino cash game like this one.</p>';
@@ -427,7 +443,7 @@
       return '<div class="he-seat' + (s.bot ? '' : ' you') + state + '" id="heSeat' + i + '" style="' + where + '">' + mineBet +
         '<div class="he-cards">' + cards + '</div>' + (i === 0 ? plate : '') +
         '<div class="he-pill">' + pill + '</div></div>' +
-        (i === 0 ? '' : '<div class="he-seatplate' + state + '" style="left:' + p.px + '%;top:' + p.py + '%">' + plate + '</div>') +
+        (i === 0 ? '' : '<div class="he-seatplate' + state + '" data-seat="' + i + '" style="left:' + p.px + '%;top:' + p.py + '%">' + plate + '</div>') +
         (i === 0 ? '' : '<div class="he-bet" id="heBet' + i + '" style="left:' + p.bx + '%;top:' + p.by + '%">' + betHtml + '</div>' +
         (i === T.button ? '<div class="he-button" style="left:' + p.dx + '%;top:' + p.dy + '%">D</div>' : ''));
     }).join('');
@@ -436,6 +452,7 @@
       '<div class="hand he-community" id="heCommunity">' + T.board.map(function (c) { return cardHtml(c, false, ph); }).join('') + ('<div class="card slot' + (ph ? ' sm' : '') + '"></div>').repeat(Math.max(0, 5 - T.board.length)) + '</div>' +
       '<div class="he-log" id="heLog">' + T.log + '</div></div>';
     felt.innerHTML = html;
+    unstack(felt);
     // chips fly from a player's stack to their bet whenever they put money in
     T.seats.forEach(function (s, i) {
       var was = prevBets[i] || 0;
