@@ -833,7 +833,7 @@ button.vp-mini-c { background: none; border: 0; padding: 0; font: inherit; } .vp
 
 /* ---------- Hold'em: players around an oval table ---------- */
 .holdem-table { gap: 10px; }
-.he-felt { position: relative; width: 100%; max-width: 980px; height: 540px; margin: 4px auto 0; }
+.he-felt { position: relative; width: 100%; max-width: 980px; height: 580px; margin: 4px auto 0; }
 .he-felt::before { content: ""; position: absolute; inset: 9% 7% 15%; border-radius: 50%;
   background: radial-gradient(ellipse at 50% 42%, #2f8b4f 0%, #1f6a3a 62%, #17532d 100%);
   border: 14px solid #3b2516; box-shadow: 0 0 0 2px #000, inset 0 0 0 2px rgba(241,209,122,.45), inset 0 8px 30px rgba(0,0,0,.35), 0 18px 40px rgba(0,0,0,.35); }
@@ -863,9 +863,11 @@ button.vp-mini-c { background: none; border: 0; padding: 0; font: inherit; } .vp
 @keyframes heDot { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
 .he-act.fresh { animation: hePop .38s cubic-bezier(.2,1.4,.4,1) both; }
 @keyframes hePop { 0% { transform: scale(.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-.he-seat.turn .he-plate { border-color: #f1d17a; box-shadow: 0 0 0 2px #f1d17a, 0 0 18px rgba(241,209,122,.65); }
+.he-seatplate { position: absolute; transform: translate(-50%, -50%); z-index: 3; transition: opacity .25s; }
+.he-seatplate.folded { opacity: .42; }
+.he-seat.turn .he-plate, .he-seatplate.turn .he-plate { border-color: #f1d17a; box-shadow: 0 0 0 2px #f1d17a, 0 0 18px rgba(241,209,122,.65); }
 .he-seat.folded { opacity: .42; }
-.he-seat.winner .he-plate { border-color: #2ecc71; box-shadow: 0 0 0 2px #2ecc71, 0 0 18px rgba(46,204,113,.55); }
+.he-seat.winner .he-plate, .he-seatplate.winner .he-plate { border-color: #2ecc71; box-shadow: 0 0 0 2px #2ecc71, 0 0 18px rgba(46,204,113,.55); }
 .he-bet { position: absolute; transform: translate(-50%, -50%); z-index: 2; min-width: 10px; min-height: 10px; }
 .he-bet .cs-amt { color: #fff; font-size: 12px; text-shadow: 0 1px 2px #000; }
 .he-button { position: absolute; transform: translate(-50%, -50%); z-index: 2; width: 24px; height: 24px; border-radius: 50%; background: #fbfaf6; color: #111; font-weight: 800; font-size: 12px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,.5), inset 0 0 0 2px #d8d2c0; }
@@ -916,6 +918,7 @@ button.vp-mini-c { background: none; border: 0; padding: 0; font: inherit; } .vp
 /* Your bet sits just above your cards; the dealer button beside it */
 .he-bet.mine { position: absolute; left: 50%; bottom: calc(100% + 6px); top: auto; transform: translateX(-50%); }
 .he-button.mine { position: absolute; left: calc(50% - 58px); bottom: calc(100% + 4px); top: auto; transform: none; }
+.he-type { display: block; margin: 14px 0 4px; font-size: 13px; font-weight: 600; color: #5b5444; }
 .he-add-row { display: flex; align-items: center; gap: 6px; font-size: 18px; font-weight: 700; color: #2a241a; }
 .he-add-row input { width: 140px; padding: 8px 10px; border-radius: 8px; border: 1px solid #cfc9b8; font: inherit; font-size: 17px; }
 @media (max-width: 560px) { .he-button.mine { left: calc(50% - 48px); } }
@@ -1069,6 +1072,10 @@ button.vp-mini-c { background: none; border: 0; padding: 0; font: inherit; } .vp
 .dd-mark.avg { background: #9fb0d6; } .dd-mark.avg b { top: 100%; bottom: auto; margin: 3px 0 0; color: #9fb0d6; }
 .dd-ticks { position: relative; height: 30px; font-size: 11px; color: #7f8fb5; margin-bottom: 14px; }
 .dd-ticks span { position: absolute; top: 14px; transform: translateX(-50%); } .dd-ticks span:first-child { left: 0; transform: none; }
+.dd-beat { margin: 12px 0 0; font-size: 17px; font-weight: 700; color: #fff; } .dd-beat.wait { color: #9fb0d6; font-weight: 400; font-size: 14px; }
+.dd-mark.med { background: #3fae6a; }
+.dd-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: -8px 0 14px; font-size: 13px; color: #c9d3ea; }
+.dd-key i { display: inline-block; width: 3px; height: 12px; margin-right: 6px; vertical-align: -1px; border-radius: 2px; } .dd-key i.avg { background: #9fb0d6; } .dd-key i.med { background: #3fae6a; }
 .dd-legend { display: none; flex-wrap: wrap; gap: 4px 12px; margin: -6px 0 14px; font-size: 12px; color: #9fb0d6; }
 .dd-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
 .dd-legend i.s4 { background: #f1d17a; } .dd-legend span:nth-child(2) i { background: #e2bf5c; } .dd-legend i.s3 { background: #b99a35; } .dd-legend i.s2 { background: #8a7a30; } .dd-legend i.s1 { background: #6b5a2a; }

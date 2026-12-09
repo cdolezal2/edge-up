@@ -9,6 +9,8 @@
 (function (root) {
   'use strict';
   var C = Core, $ = C.$;
+  // Percentiles: the Edge Up Worker (worker/). Empty means offline: everything else still works.
+  var API = location.hostname === 'localhost' ? 'http://localhost:8787' : '';
   var EPOCH = Date.UTC(2026, 11, 1), N = 52, CHECKS = [13, 26, 39, 52], NEAR = 3000, FAR = 10000, MIN_GAP = 120;
   // Tiers by finishing time (penalties included). 25 seconds is the classic pro-team tryout bar for one deck.
   var TIERS = [
@@ -105,9 +107,38 @@
       g.done = true; g.time = Math.round(totalMs()); g.perfect = g.checks.every(function (c) { return c.diff === 0; }); g.t = Date.now(); g.phase = 'done';
     } else g.phase = 'fb';
     persist(); render();
+    if (g.done && !g.practice) sync();
   }
   // Leaving mid-deck stops the clock. It starts again with your next deal.
   function pause() { if (g && !g.done) { runClock(false); persist(); } }
+
+  // ---------- everyone's results (the Worker) ----------
+  function cid() {
+    var id = C.load('cid', '');
+    if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)).toLowerCase(); C.save('cid', id); }
+    return id;
+  }
+  var syncing = false, synced = {};
+  // Send today's run once, or refresh how everyone did. Only answers and split times are sent; the server scores them.
+  function sync() {
+    var k = today(), r = store.days[k];
+    if (!API || !r || !r.done || syncing || synced[k]) return;
+    syncing = true;
+    var req = r.sent
+      ? fetch(API + '/dash?day=' + k + '&cid=' + cid())
+      : fetch(API + '/dash', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ day: k, cid: cid(), checks: r.checks.map(function (c) { return { ans: c.ans, split: c.split }; }) }) });
+    req.then(function (res) { return res.ok ? res.json() : null; }).then(function (data) {
+      syncing = false; synced[k] = true;
+      if (!data) return;
+      r.sent = true; r.everyone = data; save();
+      if (visible && g === r) render();
+    }).catch(function () { syncing = false; });
+  }
+  function beatLine(e) {
+    if (!e || !e.me) return '';
+    if (e.n < 10) return 'You\'re #' + e.me.rank + ' of ' + e.n + ' so far today.';
+    return 'Faster than ' + e.me.beat + '% of today\'s ' + e.n.toLocaleString() + ' players.';
+  }
 
   // ---------- rendering ----------
   function head() {
@@ -166,22 +197,33 @@
       '<button class="btn primary dy-go" id="dcStart">Start today\'s deck</button></div>';
   }
   // A 0 to 60 second scale with the tier bands, today's time and your average.
-  function scale(r, s) {
+  function scale(r, s, e) {
     var MIN = 10000, MAX = 60000, x = function (ms) { return Math.max(0, Math.min(100, (ms - MIN) / (MAX - MIN) * 100)).toFixed(1); }, html = '', prev = MIN;
     TIERS.forEach(function (t) { var end = Math.min(t.max, MAX); html += '<span class="dd-band ' + t.cls + (end - prev <= 5000 ? ' narrow' : '') + '" style="left:' + x(prev) + '%;width:' + (x(end) - x(prev)).toFixed(1) + '%"><em>' + t.name + '</em></span>'; prev = end; });
-    var mk = function (ms, cls, label) { var p = +x(ms); cls += p > 80 ? ' end' : p < 20 ? ' start' : ''; return '<i class="dd-mark ' + cls + '" style="left:' + x(ms) + '%"><b>' + label + '</b></i>'; };
-    return '<div class="dd-scale">' + html + (s && s.n > 1 ? mk(s.avg, 'avg', 'Average ' + fmt(s.avg)) : '') + (r ? mk(r.time, 'now', (r.practice ? 'This deck ' : 'Today ') + fmt(r.time)) : '') + '</div>' +
+    var mk = function (ms, cls, label) { var p = +x(ms); cls += p > 80 ? ' end' : p < 20 ? ' start' : ''; return '<i class="dd-mark ' + cls + '" style="left:' + x(ms) + '%">' + (label ? '<b>' + label + '</b>' : '') + '</i>'; };
+    return '<div class="dd-scale">' + html + (s && s.n > 1 ? mk(s.avg, 'avg', '') : '') + (e && e.n >= 3 && e.median ? mk(e.median, 'med', '') : '') + (r ? mk(r.time, 'now', (r.practice ? 'This deck ' : 'Today ') + fmt(r.time)) : '') + '</div>' +
       '<div class="dd-ticks"><span>10s</span><span style="left:10%">15</span><span style="left:20%">20</span><span style="left:30%">25</span><span style="left:60%">40</span><span style="left:100%">60s+</span></div>' +
+      ((s && s.n > 1) || (e && e.n >= 3 && e.median) ? '<p class="dd-key">' + (s && s.n > 1 ? '<span><i class="avg"></i>Your average ' + fmt(s.avg) + ', ' + tierOf(s.avg).name + '</span>' : '') + (e && e.n >= 3 && e.median ? '<span><i class="med"></i>Everyone\'s median today ' + fmt(e.median) + '</span>' : '') + '</p>' : '') +
       '<p class="dd-legend">' + TIERS.map(function (t) { return '<span><i class="' + t.cls + '"></i>' + t.name + (t.max < Infinity ? ' under ' + t.max / 1000 + 's' : '') + '</span>'; }).join('') + '</p>';
   }
   function results() {
     var r = g, t = tierOf(r.time), exact = r.checks.filter(function (c) { return c.diff === 0; }).length, s = r.practice ? null : summary();
     var deal = r.time - r.penalty;
+    var e = r.practice ? null : r.everyone, beat = beatLine(e);
     return '<div class="dy-card dc-done"><div class="dc-score"><b>' + fmt(r.time) + '</b><div><p class="dd-tier ' + t.cls + '">' + t.name + '</p><p class="dy-cost">' + t.line + '</p></div></div>' +
+      (beat ? '<p class="dd-beat">' + beat + '</p>' : API && !r.practice ? '<p class="dd-beat wait">Checking how everyone else did...</p>' : '') +
       '<div class="dc-today dc-facts"><div><b>' + exact + '/4</b><span>checks exact' + (r.perfect ? ', a perfect deck' : '') + '</span></div><div><b>' + fmt(deal) + '</b><span>dealing time</span></div><div><b>+' + Math.round(r.penalty / 1000) + 's</b><span>from misses</span></div></div>' +
-      '<h2 class="dy-h2">Where you landed</h2>' + scale(r, s) +
+      '<h2 class="dy-h2">Where you landed</h2>' + scale(r, s, e) + everyone(e) +
       '<div class="dy-actions">' + (r.practice ? '<button class="btn primary" id="dcPractice">Another practice deck</button><button class="btn" id="dcBack">Back to today</button>' : '<button class="btn primary" id="dyShare">Share result</button><button class="btn" id="dcPractice">Practice deck</button>') + '<span class="dy-next">Next deck in ' + untilTomorrow() + '</span></div>' +
       splits(r) + '</div>';
+  }
+  // How everyone did today, by tier.
+  function everyone(e) {
+    if (!e || e.n < 2) return '';
+    var mx = Math.max.apply(null, e.tiers) || 1, mine = e.me ? TIERS.indexOf(tierOf(e.me.time)) : -1;
+    return '<h2 class="dy-h2">Everyone today</h2><div class="dd-dist">' + TIERS.map(function (x, i) {
+      return '<div class="dd-row' + (i === mine ? ' today' : '') + '"><span>' + x.name + '</span><i style="width:' + Math.max(4, e.tiers[i] / mx * 100) + '%">' + e.tiers[i] + '</i></div>';
+    }).join('') + '</div><p class="dy-stats">' + e.n.toLocaleString() + ' played today. ' + e.perfectPct + '% had a perfect deck.</p>';
   }
   // Each quarter of the deck: its time and its check. A miss opens the 13 cards with their values.
   function splits(r) {
@@ -209,7 +251,7 @@
   function share(r) {
     var exact = r.checks.filter(function (c) { return c.diff === 0; }).length;
     return 'Deck Dash No. ' + dayNumber(today()) + '\n' + fmt(r.time) + ', ' + tierOf(r.time).name + '\n' +
-      r.checks.map(function (c) { return c.diff === 0 ? '■' : c.diff === 1 ? '◧' : '□'; }).join('') + ' ' + exact + ' of 4 counts exact' + (streak() > 1 ? '\n' + streak() + ' day streak' : '') +
+      r.checks.map(function (c) { return c.diff === 0 ? '■' : c.diff === 1 ? '◧' : '□'; }).join('') + ' ' + exact + ' of 4 counts exact' + (r.everyone && r.everyone.me && r.everyone.n >= 10 ? '\nFaster than ' + r.everyone.me.beat + '% today' : '') + (streak() > 1 ? '\n' + streak() + ' day streak' : '') +
       '\nCount today\'s deck: https://edge-up.com/daily/';
   }
   function calendar() {
@@ -269,7 +311,7 @@
   }
 
   C.register('daily', {
-    enter: function () { visible = true; document.body.classList.add('in-daily'); load(); render(); clock = setInterval(tickClock, 100); },
+    enter: function () { visible = true; document.body.classList.add('in-daily'); load(); render(); sync(); clock = setInterval(tickClock, 100); },
     leave: function () { pause(); visible = false; clearInterval(clock); document.body.classList.remove('in-daily'); },
   });
   window.addEventListener('pagehide', function () { if (visible) pause(); });

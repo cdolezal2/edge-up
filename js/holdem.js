@@ -59,6 +59,9 @@
   function shuffle() { var d = []; for (var i = 0; i < 52; i++) d.push(i); for (i = 51; i > 0; i--) { var j = C.randInt(i + 1); var t = d[i]; d[i] = d[j]; d[j] = t; } return d; }
   function next(i) { return (i + 1) % T.seats.length; }
   function inHand(s) { return !s.folded && s.cards.length; }
+  // Once you've folded, the rest of the hand plays out three times as fast.
+  function youOut() { var me = T && T.seats && T.seats.filter(function (s) { return !s.bot; })[0]; return !!(me && me.folded); }
+  function wait(ms) { return C.sleep(youOut() ? ms / 3 : ms); }
   function canAct(s) { return inHand(s) && !s.allIn; }
 
   async function startHand() {
@@ -77,16 +80,16 @@
     var n = T.seats.length, sbI = n === 2 ? T.button : next(T.button), bbI = next(sbI);
     T.sbI = sbI; T.bbI = bbI; T.street = 'preflop'; T.trail = [];
     T.log = 'New hand. ' + T.seats[T.button].name + (T.seats[T.button].bot ? ' has' : ' have') + ' the dealer button.';
-    syncWallet(); render(); await C.sleep(600); if (stale(hid, ht)) return;
+    syncWallet(); render(); await wait(600); if (stale(hid, ht)) return;
     // The two seats left of the button post the blinds: forced bets that start the pot.
     commit(T.seats[sbI], Math.min(st.sb, T.seats[sbI].stack)); T.seats[sbI].last = 'Small blind ' + money(T.seats[sbI].bet); T.seats[sbI].kind = 'blind';
-    T.log = T.seats[sbI].name + (T.seats[sbI].bot ? ' posts' : ' post') + ' the small blind (' + money(st.sb) + ').'; render(); await C.sleep(650); if (stale(hid, ht)) return;
+    T.log = T.seats[sbI].name + (T.seats[sbI].bot ? ' posts' : ' post') + ' the small blind (' + money(st.sb) + ').'; render(); await wait(650); if (stale(hid, ht)) return;
     commit(T.seats[bbI], Math.min(st.bb, T.seats[bbI].stack)); T.seats[bbI].last = 'Big blind ' + money(T.seats[bbI].bet); T.seats[bbI].kind = 'blind';
-    T.log = T.seats[bbI].name + (T.seats[bbI].bot ? ' posts' : ' post') + ' the big blind (' + money(st.bb) + ').'; render(); await C.sleep(650); if (stale(hid, ht)) return;
+    T.log = T.seats[bbI].name + (T.seats[bbI].bot ? ' posts' : ' post') + ' the big blind (' + money(st.bb) + ').'; render(); await wait(650); if (stale(hid, ht)) return;
     T.currentBet = st.bb; T.minRaise = st.bb;
     syncWallet(); T.log = 'Dealing two cards to each player.'; render();
-    for (var r = 0; r < 2; r++) { var i = next(T.button); for (var k = 0; k < n; k++) { T.seats[i].cards.push(T.deck.pop()); render(); await C.sleep(150); if (stale(hid, ht)) return; i = next(i); } }
-    await C.sleep(300); if (stale(hid, ht)) return;
+    for (var r = 0; r < 2; r++) { var i = next(T.button); for (var k = 0; k < n; k++) { T.seats[i].cards.push(T.deck.pop()); render(); await wait(150); if (stale(hid, ht)) return; i = next(i); } }
+    await wait(300); if (stale(hid, ht)) return;
     var yc = you().cards; C.tally('holdem', 'hands');
     if (P.rank(yc[0]) === P.rank(yc[1])) C.tally('holdem', 'pair'); else if (P.suit(yc[0]) === P.suit(yc[1])) C.tally('holdem', 'suited');
     busy = false;
@@ -117,14 +120,14 @@
       if (!canAct(s)) { T.toAct = next(T.toAct); continue; }
       if (!s.bot) { waiting = true; render(); return; }
       busy = true; T.thinking = T.toAct; render();
-      await C.sleep(1150);
+      await wait(1150);
       if (stale(id, t)) return;
       T.thinking = null;
       botAct(s);
       busy = false;
       T.toAct = next(T.toAct);
       render();
-      await C.sleep(450);
+      await wait(450);
       if (stale(id, t)) return;
     }
   }
@@ -138,14 +141,14 @@
     if (T.street === 'showdown') { await showdown(id, t); return false; }
     T.deck.pop(); // burn
     var n = T.street === 'flop' ? 3 : 1;
-    T.log = 'Dealing the ' + T.street + '.'; render(); await C.sleep(400); if (stale(id, t)) return false;
-    for (var i = 0; i < n && T.board.length < 5; i++) { T.board.push(T.deck.pop()); render(); await C.sleep(380); if (stale(id, t)) return false; }
+    T.log = 'Dealing the ' + T.street + '.'; render(); await wait(400); if (stale(id, t)) return false;
+    for (var i = 0; i < n && T.board.length < 5; i++) { T.board.push(T.deck.pop()); render(); await wait(380); if (stale(id, t)) return false; }
     T.toAct = next(T.button);
     var fi = T.toAct, guard = 0;
     while (!canAct(T.seats[fi]) && guard++ < T.seats.length) fi = next(fi);
     var first = T.seats[fi];
     T.log = 'The ' + T.street + (T.seats.filter(canAct).length > 1 ? '. ' + first.name + (first.bot ? ' acts' : ' act') + ' first.' : '.');
-    render(); await C.sleep(T.seats.filter(canAct).length <= 1 ? 900 : 500);
+    render(); await wait(T.seats.filter(canAct).length <= 1 ? 900 : 500);
     return !stale(id, t);
   }
 
@@ -253,7 +256,7 @@
     apply(s, id, to);
     T.toAct = next(T.toAct);
     syncWallet(); render();
-    await C.sleep(500);
+    await wait(500);
     busy = false;
     loop();
   }
@@ -274,7 +277,7 @@
   function takeRake(p) { return T.board.length >= 3 ? Math.min(RAKE_CAP, Math.floor(p * RAKE_PCT)) : 0; }
   async function finishFold(id, t) {
     busy = true;
-    await C.sleep(400); if (stale(id, t)) { busy = false; return; }
+    await wait(400); if (stale(id, t)) { busy = false; return; }
     await sweepBets(); if (stale(id, t)) { busy = false; return; }
     T.seats.forEach(function (s) { s.bet = 0; }); render();
     var w = T.seats.filter(inHand)[0], p = pot(), rake = takeRake(p);
@@ -286,9 +289,9 @@
   }
   async function showdown(id, t) {
     var players = T.seats.filter(inHand);
-    while (T.board.length < 5) { T.deck.pop(); T.board.push(T.deck.pop()); render(); await C.sleep(400); if (stale(id, t)) return; }
+    while (T.board.length < 5) { T.deck.pop(); T.board.push(T.deck.pop()); render(); await wait(400); if (stale(id, t)) return; }
     players.forEach(function (s) { s.show = true; s.score = P.evaluate(s.cards.concat(T.board)); s.handName = P.describe(s.score); s.last = s.handName; s.kind = 'show'; });
-    T.flash = null; T.log = 'Showdown. Cards up.'; busy = true; render(); await C.sleep(1300); if (stale(id, t)) return;
+    T.flash = null; T.log = 'Showdown. Cards up.'; busy = true; render(); await wait(1300); if (stale(id, t)) return;
     // side pots
     var levels = T.seats.map(function (s) { return s.contrib; }).filter(function (c, i, a) { return c > 0 && a.indexOf(c) === i; }).sort(function (a, b) { return a - b; });
     var prev = 0, rake = takeRake(pot()), pots = [];
@@ -382,7 +385,10 @@
     for (var i = 0; i < n; i++) {
       var deg = i === 0 ? 90 : n === 2 ? 270 : 90 + gap + (i - 1) * (360 - 2 * gap) / (n - 2);
       var a = deg * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), bf = i === 0 ? (ph ? 0.5 : 0.48) : (ph ? 0.6 : 0.62);
-      out.push({ x: 50 + rx * c, y: 50 + ry * sn, bx: 50 + rx * bf * c, by: 50 + ry * bf * sn, dx: 50 + rx * (bf + 0.14) * Math.cos(a + 0.3), dy: 50 + ry * (bf + 0.14) * Math.sin(a + 0.3) });
+      // cards sit just inside the rail; the name plate sits outside it
+      var po = ph ? 1.1 : 1.14, ci = ph ? 0.9 : 0.86, cix = ph ? 0.68 : ci; // phones: pull side cards in so the plates fit beside them
+      out.push({ x: 50 + rx * c, y: 50 + ry * sn, cx: 50 + rx * cix * c, cy: 50 + ry * ci * sn,
+        px: Math.max(ph ? 9 : 7, Math.min(ph ? 91 : 93, 50 + rx * po * c)), py: Math.max(4, Math.min(92, 50 + ry * po * sn)), bx: 50 + rx * bf * c, by: 50 + ry * bf * sn, dx: 50 + rx * (bf + 0.14) * Math.cos(a + 0.3), dy: 50 + ry * (bf + 0.14) * Math.sin(a + 0.3) });
     }
     return out;
   }
@@ -412,14 +418,16 @@
       var cards = s.folded && s.bot ? '' : s.cards.map(function (c) { return cardHtml(c, s.bot && !s.show, s.bot); }).join('');
       var pos = i === T.sbI && !handOver ? '<span class="he-pos">SB</span>' : i === T.bbI && !handOver ? '<span class="he-pos">BB</span>' : '';
       var pill = T.thinking === i ? '<span class="he-act thinking"><i></i><i></i><i></i></span>' : s.last ? '<span class="he-act ' + s.kind + (T.flash === i ? ' fresh' : '') + '">' + s.last + '</span>' : '';
-      var where = i === 0 ? 'left:' + p.x + '%;bottom:6px' : 'left:' + p.x + '%;top:' + p.y + '%';
+      var where = i === 0 ? 'left:' + p.x + '%;bottom:6px' : 'left:' + p.cx + '%;top:' + p.cy + '%';
       var betHtml = s.bet > 0 && !handOver ? C.chipStack(s.bet, { small: true }) : '';
       // Your bet and dealer button sit just above your cards, so your hand never covers them.
       var mineBet = i === 0 ? '<div class="he-bet mine" id="heBet0">' + betHtml + '</div>' + (i === T.button ? '<div class="he-button mine">D</div>' : '') : '';
-      return '<div class="he-seat' + (s.bot ? '' : ' you') + (s.folded ? ' folded' : '') + (turn ? ' turn' : '') + (s.won > 0 && handOver ? ' winner' : '') + '" id="heSeat' + i + '" style="' + where + '">' + mineBet +
-        '<div class="he-cards">' + cards + '</div>' +
-        '<div class="he-plate"><span class="he-name">' + s.name + pos + '</span><span class="he-stack" id="heStack' + i + '">' + money(s.stack) + '</span></div>' +
+      var state = (s.folded ? ' folded' : '') + (turn ? ' turn' : '') + (s.won > 0 && handOver ? ' winner' : '');
+      var plate = '<div class="he-plate"><span class="he-name">' + s.name + pos + '</span><span class="he-stack" id="heStack' + i + '">' + money(s.stack) + '</span></div>';
+      return '<div class="he-seat' + (s.bot ? '' : ' you') + state + '" id="heSeat' + i + '" style="' + where + '">' + mineBet +
+        '<div class="he-cards">' + cards + '</div>' + (i === 0 ? plate : '') +
         '<div class="he-pill">' + pill + '</div></div>' +
+        (i === 0 ? '' : '<div class="he-seatplate' + state + '" style="left:' + p.px + '%;top:' + p.py + '%">' + plate + '</div>') +
         (i === 0 ? '' : '<div class="he-bet" id="heBet' + i + '" style="left:' + p.bx + '%;top:' + p.by + '%">' + betHtml + '</div>' +
         (i === T.button ? '<div class="he-button" style="left:' + p.dx + '%;top:' + p.dy + '%">D</div>' : ''));
     }).join('');
@@ -472,7 +480,7 @@
     if (!T || !T.seats.some(function (s) { return s.bet > 0; })) return;
     var target = $('hePotChips') || $('heCommunity');
     T.seats.forEach(function (s, i) { var el = $('heBet' + i); if (s.bet > 0 && el) { glide(el.querySelector('.chip-stack') || el, target, 520); el.style.visibility = 'hidden'; } });
-    await C.sleep(560);
+    await wait(560);
   }
   // The pot slides to the winner(s).
   async function glidePot(idx) {
@@ -480,7 +488,7 @@
     if (!potEl || !idx.length) return;
     idx.forEach(function (i) { glide(potEl.querySelector('.chip-stack') || potEl, $('heStack' + i), 650); });
     potEl.style.visibility = 'hidden';
-    await C.sleep(720);
+    await wait(720);
   }
 
   // ---------- sitting down ----------
@@ -495,7 +503,7 @@
         '<div class="he-setup"><div class="he-field"><span>Stakes (small blind / big blind)</span><div class="seg">' + STAKES.map(function (x, i) { return '<button type="button" data-st="' + i + '" class="' + (i === draft.stakes ? 'on' : '') + '">' + money(x.sb) + '/' + money(x.bb) + '</button>'; }).join('') + '</div></div>' +
         '<div class="he-field"><span>Opponents</span><div class="seg">' + [1, 2, 3, 4, 5, 6, 7, 8].map(function (k) { return '<button type="button" data-op="' + k + '" class="' + (k === draft.opponents ? 'on' : '') + '">' + k + '</button>'; }).join('') + '</div></div>' +
         '<div class="he-field"><span>Buy-in (' + money(st.min) + ' to ' + money(st.max) + ')</span><div class="seg">' + presets.map(function (v) { return '<button type="button" data-buy="' + v + '" class="' + (v === draft.amt ? 'on' : '') + '">' + money(v) + '</button>'; }).join('') + '</div>' +
-        '<div class="he-add-row"><span>$</span><input id="heBuyIn" type="number" inputmode="numeric" min="' + st.min + '" max="' + st.max + '" step="1" value="' + draft.amt + '" aria-label="Buy-in amount"></div>' +
+        '<label class="he-type" for="heBuyIn">Or type an amount</label><div class="he-add-row"><span>$</span><input id="heBuyIn" type="number" inputmode="numeric" min="' + st.min + '" max="' + st.max + '" step="1" value="' + draft.amt + '" aria-label="Buy-in amount"></div>' +
         '<small id="heBuyNote">' + buyNote(st, draft.amt) + '</small></div></div>' + setupBlurb();
     }
     function buyNote(st, v) {

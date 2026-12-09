@@ -1,0 +1,10 @@
+name = "edge-up-api"
+main = "src/index.js"
+compatibility_date = "2026-05-01"
+
+# Deck Dash results. Create it once with:  npx wrangler d1 create edge-up
+# then paste the database_id it prints below.
+[[d1_databases]]
+binding = "DB"
+database_name = "edge-up"
+database_id = "REPLACE_WITH_DATABASE_ID"

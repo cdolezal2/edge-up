@@ -10,3 +10,6 @@ node_modules/
 design/
 research_notes/
 reports/
+
+# Worker local state
+worker/.wrangler/

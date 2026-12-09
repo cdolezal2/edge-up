@@ -1,0 +1,11 @@
+{
+  "name": "edge-up-api",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:init": "wrangler d1 execute edge-up --remote --file=schema.sql",
+    "db:init:local": "wrangler d1 execute edge-up --local --file=schema.sql"
+  },
+  "devDependencies": { "wrangler": "^4" }
+}
