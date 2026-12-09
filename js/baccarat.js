@@ -146,9 +146,15 @@
     if (bets.player && !bets.banker) tips.push('<b>Player</b> is a fine bet at 1.24%, but Banker is better even after the 5% commission, because Banker wins more often.');
     var s = streak();
     if (s && s.n >= 3) tips.push('<b>' + s.who + ' has won ' + s.n + ' in a row.</b> That doesn\'t change the next hand. Casinos hand out score cards and show "roads" because players chase patterns, but the odds stay the same every hand.');
-    el.innerHTML = '<div class="coach-head"><span class="rec">Coach: bet Banker</span><span class="sub">there are no decisions after the deal, so the bet is the whole game</span></div>' +
-      '<table class="moves"><thead><tr><th>Bet</th><th>Wins</th><th>Pays</th><th>Edge</th></tr></thead><tbody>' + rows + '</tbody></table>' +
-      (tips.length ? '<ul class="tips">' + tips.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>' : '<p class="ins">On a tie, Player and Banker bets push. The cards follow fixed drawing rules, so nobody makes a choice once the hand starts.</p>');
+    var line = tips.length ? tips[0] : 'Banker wins most often and costs the least, even after the 5% commission. On a tie, Player and Banker bets push.';
+    el.innerHTML = '<div class="coach-head"><span class="rec">Coach: bet Banker</span><span class="sub">no decisions after the deal, so the bet is the whole game</span></div>' +
+      C.picRows(['banker', 'player', 'tie'].map(function (k) { return { name: NAME[k] + (bets[k] ? ' <small>(yours)</small>' : ''), best: k === 'banker', frac: EDGE[k] / EDGE.tie, cls: k === 'tie' ? 'l' : 'w', text: (EDGE[k] * 100).toFixed(2) + '%' }; }), 'House edge: what the casino keeps per $100 bet') +
+      '<p class="coach-line">' + line + '</p>';
+    document.querySelectorAll('.bac-spot[data-bet]').forEach(function (b) {
+      var k = b.dataset.bet, em = b.querySelector('.spot-odds');
+      if (!em) { em = document.createElement('em'); em.className = 'spot-odds'; b.insertBefore(em, b.querySelector('.bac-stack')); }
+      em.textContent = C.hints() ? 'wins ' + C.pct(ODDS[k], 1) + ' · edge ' + (EDGE[k] * 100).toFixed(2) + '%' : '';
+    });
   }
   function rulesHtml() {
     return '<h2>Baccarat drawing rules</h2><p>Nobody decides anything once the cards are out. The dealer follows these rules.</p>' +

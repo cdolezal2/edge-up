@@ -134,6 +134,41 @@ nav { display: flex; gap: 6px; }
 .btn.ghost { background: transparent; color: var(--ink); border: 1px solid rgba(255,255,255,.4); box-shadow: none; }
 .btn.small { padding: 5px 12px; min-width: 0; font-size: 13px; }
 .btn.suggested { outline: 3px solid var(--gold); outline-offset: 2px; }
+/* coach odds on action buttons */
+.btn.has-odds { position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; padding-top: 7px; padding-bottom: 6px; }
+.btn .bl { display: block; }
+.btn .bo { display: block; font-size: 11.5px; font-weight: 600; color: #5a5446; margin-top: 2px; white-space: nowrap; }
+.btn.has-odds.suggested { background: var(--gold); color: #1b1b1b; outline: 2px solid #fff3c4; outline-offset: 0; }
+.btn.has-odds.suggested .bo { color: #3d3115; }
+.btn.has-odds.suggested::before { content: "Best"; position: absolute; top: -9px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 800; line-height: 15px; padding: 0 6px; border-radius: 4px; background: #1f6a3a; color: #fff; }
+/* coach explanations: picture, cost, rule */
+.pic { display: grid; gap: 7px; margin: 6px 0 8px; }
+.pic-row { display: grid; grid-template-columns: minmax(80px, 30%) 1fr; gap: 10px; align-items: center; font-size: 13.5px; }
+.pic-row .nm { font-weight: 700; line-height: 1.2; }
+.pic-row.best .nm::after { content: "Best"; margin-left: 6px; font-size: 10.5px; font-weight: 800; background: var(--gold); color: #20180a; border-radius: 4px; padding: 0 5px; vertical-align: 1px; white-space: nowrap; }
+.pic-bar { display: flex; gap: 2px; height: 24px; border-radius: 6px; overflow: hidden; }
+.pic-bar.one { background: #e9e3d3; position: relative; }
+.pic-bar .pv { position: absolute; top: 0; line-height: 24px; font-size: 12px; font-weight: 700; color: #fff; white-space: nowrap; }
+.pic-bar .pv.out { color: #1b1b1b; } .coach .pic-bar .pv.out { color: #f3efe2; }
+.pic-bar span { display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; white-space: nowrap; color: #fff; font-size: 12px; font-weight: 700; }
+.pic-bar.one span { justify-content: flex-start; padding-left: 8px; }
+.pic-bar .w { background: #2e9d5b; } .pic-bar .p { background: #9a9486; } .pic-bar .l { background: #c8453e; } .pic-bar .g { background: #c9a03a; color: #1b1b1b; }
+.pic-key { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: #6b6355; margin: 0 0 10px; }
+.pic-key i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.pic-key i.w { background: #2e9d5b; } .pic-key i.p { background: #9a9486; } .pic-key i.l { background: #c8453e; }
+.cost-pill { display: inline-block; font-size: 13px !important; font-weight: 700; padding: 3px 11px; border-radius: 999px; background: #f6e2df; color: #8c2a25; margin: 2px 0 0 !important; }
+.cost-pill.close { background: #f6edd0; color: #7a5d00; }
+.rule-box { display: flex; gap: 10px; align-items: flex-start; background: #f1d17a; color: #1b1b1b; border-radius: 10px; padding: 10px 12px; margin: 12px 0 4px; font-size: 14.5px; font-weight: 600; line-height: 1.4; }
+.rule-pill { flex: none; background: #fff; color: #000; font-size: 11px; font-weight: 800; border-radius: 999px; padding: 2px 10px; margin-top: 1px; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+.coach-line { margin: 4px 0 0; }
+.coach-more { margin-top: 8px; font-size: 13.5px; }
+.coach-more > summary { cursor: pointer; font-weight: 700; font-size: 13px; color: var(--gold); }
+.coach-more[open] > summary { margin-bottom: 6px; }
+.coach .pic-row .nm { color: #f3efe2; } .coach .pic-key { color: var(--muted); } .coach .pic-bar.one { background: rgba(255,255,255,.1); }
+*:has(> .btn.has-odds) > .btn { min-height: 48px; }
+.spot-odds { display: block; font-style: normal; font-size: 11px; font-weight: 700; color: #ffe9a8; margin-top: 2px; }
+.spot-odds:empty { display: none; }
+.coach-line .why-link { background: none; border: 0; padding: 0 0 0 4px; font: inherit; font-weight: 700; color: var(--gold); text-decoration: underline; cursor: pointer; }
 
 /* ---------- toast & modal ---------- */
 .toast {

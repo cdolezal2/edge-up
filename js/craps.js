@@ -306,18 +306,22 @@
       rows.forEach(function (g) { if (g.net > 0.001) help += g.ways; else if (g.net < -0.001) hurt += g.ways; });
       html += '<div class="roll-grid">' + rows.map(function (g) {
         return '<div class="rg ' + (g.net > 0.001 ? 'up' : g.net < -0.001 ? 'down' : '') + '"><b>' + g.t + (g.hard ? 'H' : '') + '</b><small>' + C.pct(g.ways / 36) + '</small><span>' + (Math.abs(g.net) < 0.001 ? '—' : money(g.net, { plus: true })) + '</span></div>';
-      }).join('') + '</div><p class="ins">What the next roll does to your money. Next roll helps you ' + C.pct(help / 36) + ' of the time, hurts you ' + C.pct(hurt / 36) + ', and does nothing ' + C.pct((36 - help - hurt) / 36) + '.' + (Object.keys(S.bets.hard).length ? ' H = rolled as a pair.' : '') + '</p>';
+      }).join('') + '</div>';
       var tw = 0, te = 0;
       var trs = paths.map(function (p) {
         var o = betOdds(p), a = get(S.bets, p); tw += a; te += o.edge * a;
         var active = !(S.point === null && (p.indexOf('place.') === 0 || p.indexOf('hard.') === 0));
         return '<tr><td>' + label(p) + (active ? '' : ' <small>(off this roll)</small>') + '</td><td>' + money(a) + '</td><td>' + C.pct(o.win) + '</td><td class="' + (o.edge > 0.05 ? 'warn' : o.edge < 0 ? 'good' : '') + '">' + (o.edge < -0.0001 ? 'You +' + C.pct(-o.edge, 1) : C.pct(o.edge, 2)) + '</td></tr>';
       }).join('');
-      html += '<table class="moves"><thead><tr><th>Bet</th><th>Amount</th><th>Wins</th><th>House edge</th></tr></thead><tbody>' + trs + '</tbody></table>' +
-        '<p>Combined house edge on your bets: <b>' + (te / tw < 0 ? 'in your favor' : C.pct(te / tw, 2)) + '</b>.' + (S.point && S.bets.dp ? ' Once a point is set, don\'t pass becomes the favorite, which is why the casino won\'t let you add it now.' : '') + '</p>';
+      var t = tips();
+      html += '<p class="coach-line">The next roll helps you ' + C.pct(help / 36) + ' of the time and hurts you ' + C.pct(hurt / 36) + '. Your bets cost <b>' + (te / tw < 0 ? 'nothing: they lean your way' : C.pct(te / tw, 2)) + '</b> combined.</p>' + (t.length ? '<p class="coach-line">' + t[0] + '</p>' : '') +
+        '<details class="coach-more"><summary>Your bets</summary><table class="moves"><thead><tr><th>Bet</th><th>Amount</th><th>Wins</th><th>House edge</th></tr></thead><tbody>' + trs + '</tbody></table>' +
+        (Object.keys(S.bets.hard).length ? '<p class="ins">H = rolled as a pair.</p>' : '') +
+        (t.length > 1 ? '<ul class="tips">' + t.slice(1).map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '') + '</details>';
+    } else {
+      var t0 = tips();
+      if (t0.length) html += '<p class="coach-line">' + t0[0] + '</p>';
     }
-    var t = tips();
-    if (t.length) html += '<ul class="tips">' + t.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
     el.innerHTML = html;
   }
 

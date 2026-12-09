@@ -230,9 +230,14 @@
     var ctx = analyzeHand(currentHand(), seats[activeSeat]);
     var avail = {}; ctx.analysis.moves.forEach(function (m) { avail[m.id] = true; });
     var showCoach = C.hints();
+    var byMove = {}; ctx.analysis.moves.forEach(function (m) { byMove[m.id] = m; });
     document.querySelectorAll('#actionRow [data-act]').forEach(function (b) {
-      b.disabled = busy || !avail[b.dataset.act];
-      b.classList.toggle('suggested', showCoach && b.dataset.act === ctx.analysis.best.id);
+      var id = b.dataset.act, m = byMove[id];
+      if (!b.dataset.label) b.dataset.label = b.textContent.trim();
+      b.disabled = busy || !avail[id];
+      // the coach puts each move's chance to win right on its button
+      var sub = showCoach && m ? (id === 'surrender' ? 'get half back' : X.pct(m.win) + ' win' + (id === 'split' ? ' each' : '')) : '';
+      C.btnOdds(b, b.dataset.label, sub, showCoach && id === ctx.analysis.best.id);
     });
     coach.hidden = !showCoach;
     if (showCoach) renderCoach(ctx);
@@ -240,23 +245,12 @@
 
   function renderCoach(ctx) {
     var a = ctx.analysis, best = a.best;
-    var rows = a.moves.map(function (m) {
-      var cells = m.id === 'surrender'
-        ? '<td colspan="3" class="muted">Get half your bet back</td>'
-        : '<td>' + X.pct(m.win) + '</td><td>' + X.pct(m.push) + '</td><td>' + X.pct(m.lose) + '</td>';
-      var label = m.label + (m.id === 'split' ? ' <small>(each hand)</small>' : m.id === 'double' ? ' <small>(2× bet)</small>' : '');
-      return '<tr class="' + (m.id === best.id ? 'best' : '') + '"><td>' + label + (m.id === best.id ? ' <span class="tag">Best</span>' : '') + '</td>' + cells +
-        '<td><button class="why" data-why="' + m.id + '">Why</button></td></tr>';
-    }).join('');
-    var ins = '', ix = counting() && Counting.indexFor(ctx.st, ctx.up, ctx.st.twoCards, settings.surrender);
-    if (ix) ins = '<p class="hint"><b>Count play.</b> ' + ix.name + ' changes with the count: ' + ix.hi.toLowerCase() + ' at a true count of ' + Counting.signed(ix.idx) + ' or higher, ' + ix.lo.toLowerCase() + ' below. Use your count.</p>';
+    var ix = counting() && Counting.indexFor(ctx.st, ctx.up, ctx.st.twoCards, settings.surrender);
+    var ins = ix ? '<p class="hint"><b>Count play.</b> ' + ix.hi + ' at a true count of ' + Counting.signed(ix.idx) + ' or higher, ' + ix.lo.toLowerCase() + ' below.</p>' : '';
     $('coach').innerHTML =
       '<div class="coach-head"><span class="rec">Coach: ' + best.label + '</span><span class="sub">your ' + X.handName(ctx.st) + ' vs. dealer ' + X.upName(ctx.up) + '</span></div>' +
-      '<p>' + X.reason(ctx) + '</p>' + (X.composition(ctx) ? '<p class="cd-note"><b>Your cards matter here.</b> ' + X.composition(ctx) + '</p>' : '') + ins +
-      '<table class="moves"><thead><tr><th>Move</th><th>Win</th><th>Push</th><th>Lose</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>';
-    $('coach').querySelectorAll('[data-why]').forEach(function (b) {
-      b.onclick = function () { C.openModal(X.whyMove(ctx, a.moves.filter(function (x) { return x.id === b.dataset.why; })[0])); };
-    });
+      '<p class="coach-line">' + X.shortReason(ctx) + '<button class="why-link" id="coachWhy">Why?</button></p>' + ins;
+    $('coachWhy').onclick = function () { C.openModal(X.whyMove(ctx, best)); };
   }
 
   // ---------- round flow ----------

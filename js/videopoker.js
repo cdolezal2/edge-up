@@ -101,15 +101,26 @@
     if (rm === null) return 'Holding extra cards that can\'t help (a kicker, or a card of another suit) only takes away draws. Keep just the cards that work together.';
     return 'This is one of the close spots where the exact math overrules the simple list.';
   }
+  function ruleFor(best, mine) {
+    var kb = E.kind(best.held), km = E.kind(mine.held), rb = rankOf(kb), rm = rankOf(km);
+    if (kb !== km && rb !== null && rm !== null && rb < rm) return KIND[kb] + ' beats ' + KIND[km].toLowerCase() + '.';
+    if (kb === km) return 'Same kind of hold: keep the cards that could also make a straight or flush.';
+    if (rm === null) return 'Keep only cards that work together. Never hold a kicker.';
+    return 'Close spot: the exact math beats the simple list here.';
+  }
+  function holdPic(rows, b) {
+    var max = Math.max(b.bet, rows.reduce(function (m, r) { return Math.max(m, r.h.ev * b.bet); }, 0));
+    return C.picRows(rows.map(function (r) { return { name: r.name, best: r.best, frac: r.h.ev * b.bet / max, cls: r.best ? 'w' : 'g', text: money(C.round2(r.h.ev * b.bet)) + ' back' }; }), 'Average paid back on your ' + money(b.bet) + ' bet');
+  }
   function whyHtml(h, m, t, c, dn) {
     var list = E.analyze(h, t, c), best = list[0], mine = E.evOf(list, m), b = { bet: c * (dn || 1), pays: E.paysFor(t, c) };
-    var gap = best.ev - mine.ev;
-    return '<h2 class="bad-h">' + (m ? mine.label : 'Drawing five new cards') + ' isn\'t the best hold. ' + best.label + ' is.</h2>' +
+    var gap = (best.ev - mine.ev) * b.bet;
+    return '<h2 class="bad-h">' + best.label + ' beats ' + (m ? lowerFirst(mine.label) : 'drawing five') + '</h2>' +
       '<div class="vp-mini">' + h.map(function (x, i) { return '<div class="vp-mini-c' + (best.mask & (1 << i) ? ' on' : '') + '">' + C.cardHtml(x, { cls: 'sm' }) + '<small>' + (best.mask & (1 << i) ? 'Hold' : '') + '</small></div>'; }).join('') + '</div>' +
-      holdsTable(list, b, mine) +
-      '<h3>Why?</h3><p>' + tip(best, mine) + ' On a ' + c + '-coin bet, your hold gives back ' + (gap * 100).toFixed(1) + '% less of the bet on average than the best one, about ' + money(C.round2(gap * b.bet)) + ' a hand.</p>' +
-      '<p class="note">' + E.TABLES[t].name + ', ' + c + ' coin' + (c > 1 ? 's' : '') + '. "Average back" counts every possible draw from the 47 cards left.</p>';
+      holdPic([{ name: m ? 'Yours' : 'Draw five', h: mine }, { name: 'Best', h: best, best: true }], b) +
+      C.costPill('Costs ' + money(C.round2(gap)) + ' a hand', gap < 0.05) + C.ruleBox(ruleFor(best, mine));
   }
+  function lowerFirst(x) { return x.charAt(0).toLowerCase() + x.slice(1); }
   function strategyHtml() {
     return '<h2>Jacks or Better strategy</h2><p>Look at your five cards and hold the first thing on this list you have. It\'s within a few hundredths of a percent of perfect play on a 9/6 machine.</p>' +
       '<table class="stat-table vp-strat"><tbody>' + SIMPLE.map(function (s, i) { return '<tr><td>' + (i + 1) + '</td><td><b>' + s[0] + '</b>' + (s[1] ? '<br><small>' + s[1] + '</small>' : '') + '</td></tr>'; }).join('') + '</tbody></table>' +
@@ -159,7 +170,9 @@
     scr.classList.toggle('lost', !!(result && result.net < 0));
     $('vpCoinsN').textContent = coins;
     $('vpBetAmt').textContent = money(bet());
-    $('vpDeal').textContent = phase === 'hold' || phase === 'drawing' ? 'Draw' : result ? 'Deal again' : 'Deal';
+    var dl = phase === 'hold' || phase === 'drawing' ? 'Draw' : result ? 'Deal again' : 'Deal';
+    var mineH = phase === 'hold' && analysis && C.hints() ? E.evOf(analysis, mask()) : null;
+    C.btnOdds($('vpDeal'), dl, mineH ? 'your hold: ' + money(C.round2(mineH.ev * bet())) + ' back' : '', false);
     $('vpDeal').disabled = phase === 'dealing' || phase === 'drawing';
     var betting = phase === 'bet';
     ['vpBetOne', 'vpBetMax'].forEach(function (id) { $(id).disabled = !betting; });
@@ -175,8 +188,9 @@
       if (!C.hints()) { el.hidden = true; return; }
       var best = analysis[0], mine = E.evOf(analysis, mask());
       el.hidden = false;
-      el.innerHTML = '<div class="coach-head"><span class="rec">Coach: ' + best.label + '</span><span class="sub">the cards outlined in gold</span></div>' +
-        holdsTable(analysis, { bet: bet(), pays: pays() }, mine.mask === best.mask || !mine.mask ? null : mine);
+      var next = analysis.filter(function (h) { return h.label !== best.label; })[0];
+      el.innerHTML = '<div class="coach-head"><span class="rec">Coach: ' + (best.mask ? 'hold ' + lowerFirst(best.label) : 'draw five new cards') + '</span><span class="sub">the cards outlined in gold</span></div>' +
+        '<p class="coach-line">It pays back ' + money(C.round2(best.ev * bet())) + ' of your ' + money(bet()) + ' bet on average' + (next ? '. The next best hold, ' + lowerFirst(next.label) + ', pays ' + money(C.round2(next.ev * bet())) : '') + '.</p>';
       return;
     }
     if (phase === 'bet') {

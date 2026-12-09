@@ -156,27 +156,82 @@
     return '';
   }
 
-  /** Pop-up content explaining a move (chosen by the player, or tapped in the coach). */
-  function whyMove(ctx, move) {
-    var best = ctx.analysis.best, right = move.id === best.id;
-    var html = '<p class="situation">Your ' + handName(ctx.st) + ' vs. dealer ' + upName(ctx.up) + '</p>';
-    if (right) {
-      html = '<h2 class="good-h">' + move.label + ' is the best play</h2>' + html + oddsBlock(move, move.label);
-    } else {
-      html = '<h2 class="bad-h">' + move.label + ' isn\'t the best play. ' + best.label + ' is.</h2>' + html +
-        '<div class="compare">' + oddsBlock(move, move.label) + oddsBlock(best, best.label + ' (best)') + '</div>';
-      html += '<p class="close">' + costLine(ctx, move) + '</p>';
-      var my = isClose(ctx, move) ? '' : myth(ctx, move);
-      if (my) html += '<p class="myth"><b>Common myth:</b> ' + my + '</p>';
-    }
-    var note = bustNote(ctx, move);
-    var sm = (move.id === 'split' || best.id === 'split') ? splitMath(ctx) : '';
-    var cd = composition(ctx), cp = countPlay(ctx);
-    html += (note ? '<p class="note">' + note + '</p>' : '') + '<h3>Why ' + best.label.toLowerCase() + '?</h3><p>' + reason(ctx) + '</p>' + (sm ? '<p class="split-math">' + sm + '</p>' : '') +
-      (cd ? '<p class="cd-note"><b>Your cards matter here.</b> ' + cd + '</p>' : '') +
-      (cp ? '<p class="count-note"><b>Card counters:</b> ' + cp + '</p>' : '');
-    return html;
+  // One or two sentences of the reason, for the coach line and the pop-up (drops the per-$100 sentence).
+  function shortReason(ctx) {
+    var parts = reason(ctx).replace(/<[^>]+>/g, '').match(/[^.!?]+[.!?]+(\s|$)/g) || [reason(ctx)];
+    parts = parts.map(function (x) { return x.trim(); }).filter(function (x) { return !/^Over many hands/.test(x); });
+    var out = parts[0] || '';
+    if (out.length < 50 && parts[1]) out += ' ' + parts[1];
+    return out;
   }
 
-  root.Explain = { reason: reason, whyMove: whyMove, costLine: costLine, myth: myth, composition: composition, countPlay: countPlay, per100: per100, bustNote: bustNote, splitMath: splitMath, isClose: isClose, pct: pct, upName: upName, handName: handName, oddsBlock: oddsBlock };
+  // A rule to remember: the best move for these same cards against every dealer card, grouped.
+  var UPS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 1], VERB = { hit: 'hit', stand: 'stand', double: 'double', split: 'split', surrender: 'surrender' };
+  var ruleCache = {};
+  function upList(ups) {
+    var idx = ups.map(function (u) { return UPS.indexOf(u); }).sort(function (a, b) { return a - b; }), runs = [], cur = [idx[0]];
+    for (var i = 1; i < idx.length; i++) { if (idx[i] === cur[cur.length - 1] + 1) cur.push(idx[i]); else { runs.push(cur); cur = [idx[i]]; } }
+    runs.push(cur);
+    var items = [];
+    runs.forEach(function (r) {
+      if (r.length >= 3) items.push(upName(UPS[r[0]]) + ' to ' + upName(UPS[r[r.length - 1]]));
+      else r.forEach(function (j) { items.push(upName(UPS[j])); });
+    });
+    return items.length > 1 ? items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1] : items[0];
+  }
+  function rule(ctx) {
+    var e = ctx.engine, cards = ctx.cards || [], st = ctx.st, Ctor = e.constructor;
+    var key = JSON.stringify([e.rules, cards.slice().sort(), st.twoCards, st.pairRank, st.afterSplit, st.splitAces]);
+    if (ruleCache[key]) return ruleCache[key];
+    var by = {}, order = [];
+    UPS.forEach(function (u) {
+      var a = new Ctor(e.rules, cards.concat([u])).analyze(st, u);
+      var best = a.moves.reduce(function (p, c) { return c.ev > p.ev + 1e-12 ? c : p; });
+      if (!by[best.id]) { by[best.id] = []; order.push(best.id); }
+      by[best.id].push(u);
+    });
+    var name = handName(st);
+    if (cards.length >= 3) name += ' made of ' + cardList(cards);
+    name = name.charAt(0).toUpperCase() + name.slice(1);
+    var txt;
+    if (order.length === 1) txt = name + ': ' + VERB[order[0]] + ' against every dealer card.';
+    else {
+      if (order.length === 2) {
+        // "otherwise" covers the group with the dealer's 10, so the rule reads small cards first
+        var main = by[order[0]].indexOf(10) >= 0 ? order[0] : order[1], alt = main === order[0] ? order[1] : order[0];
+        txt = name + ': ' + VERB[alt] + ' against ' + upList(by[alt]) + ', otherwise ' + VERB[main] + '.';
+      } else {
+        var parts = order.map(function (id) { return VERB[id] + ' against ' + upList(by[id]); });
+        txt = name + ': ' + parts.slice(0, -1).join(', ') + ', and ' + parts[parts.length - 1] + '.';
+      }
+    }
+    return (ruleCache[key] = txt);
+  }
+
+  // What a wrong move costs, short.
+  function costShort(ctx, move) {
+    var gap = ctx.analysis.best.ev - move.ev;
+    return gap < CLOSE ? 'Close call: ' + cents(gap) + ' per $100' : 'Costs ' + dollars(gap) + ' per $100 bet';
+  }
+  function picRow(m, best) {
+    var name = m.label + (m.id === 'split' ? ' <small>(each hand)</small>' : m.id === 'double' ? ' <small>(2× bet)</small>' : '');
+    return m.id === 'surrender' ? { name: name, best: best, half: 'Lose half, every time' } : { name: name, best: best, w: m.win, p: m.push, l: m.lose };
+  }
+
+  /** Pop-up content explaining a move (chosen by the player, or tapped in the coach): picture first, one reason, cost, rule. */
+  function whyMove(ctx, move) {
+    var C = root.Core, a = ctx.analysis, best = a.best, right = move.id === best.id, close = !right && isClose(ctx, move);
+    var other = right ? a.moves.filter(function (m) { return m.id !== best.id; }).reduce(function (p, c) { return !p || c.ev > p.ev ? c : p; }, null) : move;
+    var rows = other ? (right ? [picRow(best, true), picRow(other)] : [picRow(move), picRow(best, true)]) : [picRow(best, true)];
+    var title = right ? move.label + ' is the best play' : best.label + ' beats ' + move.label.toLowerCase() + (close ? ', barely' : '');
+    var cp = countPlay(ctx);
+    return '<h2 class="' + (right ? 'good-h' : 'bad-h') + '">' + title + '</h2>' +
+      '<p class="situation">Your ' + handName(ctx.st) + (ctx.cards && ctx.cards.length >= 3 ? ' (' + cardList(ctx.cards) + ')' : '') + ' vs. dealer ' + upName(ctx.up) + '</p>' +
+      C.picRows(rows, 'wpl') + '<p>' + shortReason(ctx) + '</p>' +
+      (right ? '' : C.costPill(costShort(ctx, move), close)) +
+      C.ruleBox(rule(ctx)) +
+      (cp ? '<p class="count-note"><b>Card counters:</b> ' + cp + '</p>' : '');
+  }
+
+  root.Explain = { shortReason: shortReason, rule: rule, costShort: costShort, reason: reason, whyMove: whyMove, costLine: costLine, myth: myth, composition: composition, countPlay: countPlay, per100: per100, bustNote: bustNote, splitMath: splitMath, isClose: isClose, pct: pct, upName: upName, handName: handName, oddsBlock: oddsBlock };
 })(this);

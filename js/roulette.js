@@ -241,8 +241,7 @@
     var keys = Object.keys(bets), edgeTxt = (wheelType === 'single' ? 2.70 : wheelType === 'double' ? 5.26 : 7.69).toFixed(2) + '%';
     if (!keys.length) {
       el.innerHTML = '<div class="coach-head"><span class="rec">How roulette odds work</span></div>' +
-        '<p>On this wheel almost every bet has the same house edge: <b>' + edgeTxt + '</b>. That means for every $100 you bet, the casino keeps about $' + parseFloat(edgeTxt).toFixed(2) + ' on average, no matter which bet you choose.</p>' +
-        '<p>So pick bets by how much risk you want. <b>Red/black</b> wins ' + C.pct(18 / N()) + ' of spins and pays 1 to 1. A <b>single number</b> wins ' + C.pct(1 / N(), 1) + ' of spins and pays 35 to 1.</p>' +
+        '<p class="coach-line">Almost every bet on this wheel costs the same: <b>' + edgeTxt + '</b> of what you bet. Pick by risk: red or black wins ' + C.pct(18 / N()) + ' of spins and pays 1 to 1; one number wins ' + C.pct(1 / N(), 1) + ' and pays 35 to 1.</p>' +
         '<p class="ins">Pick a chip, then tap the board. Tap the lines between numbers for splits, corners and streets.</p>';
       return;
     }
@@ -255,9 +254,9 @@
     el.innerHTML = '<div class="coach-head"><span class="rec">Your bets: ' + money(a.t) + '</span><span class="sub">covering ' + a.covered + ' of ' + a.n + ' numbers</span></div>' +
       '<div class="odds dark"><div class="stack"><span class="w" style="width:' + (a.ahead / a.n * 100) + '%"></span><span class="p" style="width:' + (a.even / a.n * 100) + '%"></span><span class="l" style="width:' + ((a.n - a.ahead - a.even) / a.n * 100) + '%"></span></div>' +
       '<div class="odds-nums"><span class="tw">Finish ahead ' + C.pct(a.ahead / a.n) + '</span>' + (a.even ? '<span class="tp">Break even ' + C.pct(a.even / a.n) + '</span>' : '') + '<span class="tl">Finish behind ' + C.pct((a.n - a.ahead - a.even) / a.n) + '</span></div></div>' +
-      '<p>Best case <b>' + money(a.best, { plus: true }) + '</b>, worst case <b>' + money(a.worst) + '</b>. Over the long run the casino keeps about <b>' + C.pct(a.edge, 2) + '</b> of what you bet here.</p>' +
-      '<table class="moves"><thead><tr><th>Bet</th><th>Amount</th><th>Pays</th><th>Win chance</th><th>House edge</th></tr></thead><tbody>' + rows + '</tbody></table>' +
-      (tips.length ? '<ul class="tips">' + tips.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>' : '');
+      '<p class="coach-line">Best case <b>' + money(a.best, { plus: true }) + '</b>, worst case <b>' + money(a.worst) + '</b>. The casino keeps about ' + C.pct(a.edge, 2) + ' of what you bet.</p>' + (tips.length ? '<p class="coach-line">' + tips[0] + '</p>' : '') +
+      '<details class="coach-more"><summary>Your bets</summary><table class="moves"><thead><tr><th>Bet</th><th>Amount</th><th>Pays</th><th>Win chance</th><th>House edge</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      (tips.length > 1 ? '<ul class="tips">' + tips.slice(1).map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>' : '') + '</details>';
   }
 
   function renderChips() {

@@ -95,11 +95,60 @@
     var d = m.data;
     if (isIns(m)) return d.kind === 'even' ? '<p>Even money locks in 1 bet. It feels safe, but it gives up the 3:2 payout most of the time.</p>' : '<p>Insurance is a side bet that the dealer has blackjack. It pays 2 to 1, which is less than the odds against it.</p>';
     if (m.game === 'blackjack') {
-      var ctx = bjCtx(d), mv = moveById(ctx, ans), best = ctx.analysis.best, note = Explain.bustNote(ctx, mv);
-      return '<div class="compare">' + Explain.oddsBlock(mv, mv.label) + Explain.oddsBlock(best, best.label + ' (best)') + '</div>' +
-        (mv.id !== best.id ? '<p class="close">' + Explain.costLine(ctx, mv) + '</p>' : '') +
-        (note ? '<p class="note">' + note + '</p>' : '') +
-        (!Explain.isClose(ctx, mv) && Explain.myth(ctx, mv) ? '<p class="myth"><b>Common myth:</b> ' + Explain.myth(ctx, mv) + '</p>' : '');
+      var ctx = bjCtx(d), mv = moveById(ctx, ans), best = ctx.analysis.best;
+      function row(x, b) { return x.id === 'surrender' ? { name: x.label, best: b, half: 'Lose half' } : { name: x.label + (x.id === 'split' ? ' <small>(each)</small>' : ''), best: b, w: x.win, p: x.push, l: x.lose }; }
+      return C.picRows([row(mv), row(best, true)], 'wpl') + (mv.id !== best.id ? C.costPill(Explain.costShort(ctx, mv), Explain.isClose(ctx, mv)) : '');
+    }
+    if (m.game === 'threecard') {
+      var a = ThreeCard.analyze(d.hand);
+      return ans === 'fold' ? '<p>Folding loses your ante every time: −1.00 ante. Playing this hand averages ' + (a.evPlay >= 0 ? '+' : '−') + Math.abs(a.evPlay).toFixed(2) + ' antes, so folding gave up more than it had to.</p>'
+        : '<p>Playing puts out a second ante. With this hand that averages ' + (a.evPlay >= 0 ? '+' : '−') + Math.abs(a.evPlay).toFixed(2) + ' antes, worse than the −1.00 you lose by folding.</p>';
+    }
+    if (m.game === 'holdem') {
+      var share = d.toCall / (d.pot + d.toCall);
+      return ans === 'call' ? '<p>Calling put in ' + money(d.toCall) + ', ' + C.pct(share) + ' of the final pot, with only a ' + C.pct(d.eq) + ' chance of winning it. You need at least ' + C.pct(d.need) + ' to break even.</p>'
+        : '<p>Folding gave up a pot you win ' + C.pct(d.eq) + ' of the time, when calling only needed ' + C.pct(d.need) + ' to break even.</p>';
+    }
+    var list = VPE.analyze(d.hand, d.table, d.coins), mine = VPE.evOf(list, ans), b = list[0];
+    return '<p>' + (ans ? 'Holding ' + lowerFirst(mine.label) : 'Drawing five new cards') + ' gets back ' + mine.ev.toFixed(3) + ' coins per coin bet on average. ' + b.label + ' gets back ' + b.ev.toFixed(3) + '. That\'s ' + ((b.ev - mine.ev) * 100).toFixed(1) + '% of your bet given up, every time this hand comes up.</p>';
+  }
+  function whyRight(m) {
+    var d = m.data;
+    if (isIns(m)) {
+      var p = d.p;
+      if (d.kind === 'even') return '<p>Playing it out wins 1.5 bets whenever the dealer doesn\'t have blackjack (' + C.pct(1 - p, 1) + ' here) and pushes otherwise. That averages ' + (1.5 * (1 - p)).toFixed(2) + ' bets, more than the 1 bet even money locks in.</p>';
+      return '<p>Insurance only breaks even if the dealer has blackjack 33.3% of the time. With the cards you could see, it was ' + C.pct(p, 1) + '. Over time insurance loses about ' + C.pct(1 - 3 * p, 1) + ' of what you put on it, so skipping it keeps that money.</p>';
+    }
+    if (m.game === 'blackjack') {
+      var ctx = bjCtx(d), cp = Explain.countPlay(ctx);
+      return '<p>' + Explain.shortReason(ctx) + '</p>' + C.ruleBox(Explain.rule(ctx)) + (cp ? '<p class="count-note"><b>Card counters:</b> ' + cp + '</p>' : '');
+    }
+    if (m.game === 'threecard') { var a = ThreeCard.analyze(d.hand); return (ans === 'play') === a.play || Math.abs(a.evPlay + 1) < 0.003; }
+    return ans === 'fold' ? d.eq < d.need + 0.03 : d.eq >= d.need - 0.03;
+  }
+  // Names for a choice, and the right answer.
+  function choiceName(m, ans) {
+    if (m.game === 'videopoker') return ans ? VPE.label(m.data.hand.filter(function (c, i) { return ans & (1 << i); })) : 'Drawing five new cards';
+    var c = choices(m, spotHtml(m)).filter(function (x) { return x[0] === ans; })[0];
+    return c ? c[1] : ans;
+  }
+  function bestAns(m) {
+    var d = m.data;
+    if (isIns(m)) return 'no';
+    if (m.game === 'blackjack') return bjCtx(d).analysis.best.id;
+    if (m.game === 'videopoker') return VPE.analyze(d.hand, d.table, d.coins)[0].mask;
+    if (m.game === 'threecard') return ThreeCard.analyze(d.hand).play ? 'play' : 'fold';
+    return d.eq >= d.need ? 'call' : 'fold';
+  }
+
+  // ---------- explanations: why a choice was off, and why the best one is right ----------
+  function whyWrong(m, ans) {
+    var d = m.data;
+    if (isIns(m)) return d.kind === 'even' ? '<p>Even money locks in 1 bet. It feels safe, but it gives up the 3:2 payout most of the time.</p>' : '<p>Insurance is a side bet that the dealer has blackjack. It pays 2 to 1, which is less than the odds against it.</p>';
+    if (m.game === 'blackjack') {
+      var ctx = bjCtx(d), mv = moveById(ctx, ans), best = ctx.analysis.best;
+      function row(x, b) { return x.id === 'surrender' ? { name: x.label, best: b, half: 'Lose half' } : { name: x.label + (x.id === 'split' ? ' <small>(each)</small>' : ''), best: b, w: x.win, p: x.push, l: x.lose }; }
+      return C.picRows([row(mv), row(best, true)], 'wpl') + (mv.id !== best.id ? C.costPill(Explain.costShort(ctx, mv), Explain.isClose(ctx, mv)) : '');
     }
     if (m.game === 'threecard') {
       var a = ThreeCard.analyze(d.hand);
@@ -128,7 +177,7 @@
         (cd ? '<p class="cd-note"><b>Your cards matter here.</b> ' + cd + '</p>' : '') +
         (cp ? '<p class="count-note"><b>Card counters:</b> ' + cp + '</p>' : '');
     }
-    if (m.game === 'threecard') { var a = ThreeCard.analyze(d.hand); return '<p>' + ThreeCard.verdict(a) + '</p>' + ThreeCard.oddsRows(a) + '<p class="note">The simple rule: play queen-6-4 or better, fold anything lower.</p>'; }
+    if (m.game === 'threecard') { var a = ThreeCard.analyze(d.hand); return ThreeCard.picture(a, a.play) + '<p>' + ThreeCard.line(d.hand, a) + '</p>' + C.ruleBox(ThreeCard.RULE); }
     if (m.game === 'holdem') {
       var callGood = d.eq >= d.need;
       return '<div class="compare"><div class="odds"><div class="odds-title">You needed</div><div class="big-num">' + C.pct(d.need) + '</div><div class="odds-nums">chance to win to break even</div></div>' +

@@ -155,12 +155,25 @@
     if (a.play) return 'Folding loses your ante every time. Playing, at least your ante wins ' + C.pct(winAny) + ' of the time, and you lose both bets only ' + C.pct(a.lose) + ' of the time. On average that costs less than folding.';
     return 'Playing doubles what you risk, and the dealer beats this hand ' + C.pct(a.lose) + ' of the time. Losing both bets that often costs more on average than just giving up the ante.';
   }
+  // One line for the coach.
+  function line(hand, a) {
+    var t = handText(hand);
+    if (a.bonus) return 'A ' + CAT[a.me.cat].toLowerCase() + ' earns the ante bonus even if you lose. Always play it.';
+    if (a.me.cat > 0) return t + ' beats queen-6-4. Play: your ante wins or pushes ' + C.pct(a.noQ + a.win + a.tie) + ' of the time.';
+    return 'Your ' + t + ' is ' + (a.play ? 'queen-6-4 or better, so play.' : 'below queen-6-4, so fold.') + ' Playing, the dealer beats you ' + C.pct(a.lose) + ' of the time.';
+  }
+  var RULE = 'Play queen-6-4 or better. Fold anything lower.';
+  // Average result per $100 ante, for the picture: folding always loses the ante.
+  function picture(a, bestPlay) {
+    var play = a.evPlay * 100, fold = -100, max = Math.max(Math.abs(play), 100);
+    function row(name, v, best) { return { name: name, best: best, frac: Math.abs(v) / max, cls: v >= 0 ? 'w' : 'l', text: (v >= 0 ? '+$' : '−$') + Math.abs(v).toFixed(2) }; }
+    return C.picRows([row('Play', play, bestPlay), row('Fold', fold, !bestPlay)], 'Average result per $100 ante');
+  }
   function whyHtml(hand, choice) {
-    var a = analyze(hand), best = a.play ? 'Play' : 'Fold';
-    return '<h2 class="bad-h">' + (choice === 'play' ? 'Play' : 'Fold') + ' isn\'t the best choice. ' + best + ' is.</h2>' +
-      '<p class="situation">Your ' + handText(hand) + '</p>' + oddsRows(a) +
-      '<h3>Why ' + best.toLowerCase() + '?</h3><p>' + verdict(a) + '</p>' +
-      '<p class="note">The simple rule: play queen-6-4 or better, fold anything lower. It\'s within a hair of perfect.</p>';
+    var a = analyze(hand), best = a.play ? 'Play' : 'Fold', mine = choice === 'play' ? 'Play' : 'Fold', gap = Math.abs(a.evPlay + 1) * 100;
+    return '<h2 class="bad-h">' + best + ' beats ' + mine.toLowerCase() + '</h2>' +
+      '<p class="situation">Your ' + handText(hand) + '</p>' + picture(a, a.play) +
+      '<p>' + line(hand, a) + '</p>' + C.costPill('Costs $' + gap.toFixed(2) + ' per $100 ante', gap < 1) + C.ruleBox(RULE);
   }
 
   // ---------- rendering ----------
@@ -190,9 +203,9 @@
     $('tcClear').disabled = !totalBets();
     $('tcEdge').textContent = 'House edge 3.37% on the ante with best play';
     var a = phase === 'decide' ? analyze(you) : null;
-    $('tcPlay').classList.toggle('suggested', !!(a && C.hints() && a.play));
-    $('tcFold').classList.toggle('suggested', !!(a && C.hints() && !a.play));
-    $('tcPlay').textContent = 'Play (' + money(bets.ante) + ')';
+    var tip = !!(a && C.hints());
+    C.btnOdds($('tcPlay'), 'Play (' + money(bets.ante) + ')', tip ? 'ante wins ' + C.pct(a.noQ + a.win) : '', tip && a.play);
+    C.btnOdds($('tcFold'), 'Fold', tip ? 'lose ' + money(bets.ante) : '', tip && !a.play);
     renderCoach(a);
   }
   function renderCoach(a) {
@@ -201,8 +214,8 @@
     if (phase === 'decide' && a) {
       if (!C.hints()) { el.hidden = true; return; }
       el.hidden = false;
-      el.innerHTML = '<div class="coach-head"><span class="rec">Coach: ' + (a.play ? 'Play' : 'Fold') + '</span><span class="sub">your ' + handText(you) + (a.me.cat === 0 ? (a.play ? ', queen-6-4 or better' : ', below queen-6-4') : '') + '</span></div>' +
-        '<p>' + verdict(a) + '</p>' + oddsRows(a);
+      el.innerHTML = '<div class="coach-head"><span class="rec">Coach: ' + (a.play ? 'Play' : 'Fold') + '</span><span class="sub">your ' + handText(you) + '</span></div>' +
+        '<p class="coach-line">' + line(you, a) + '</p>';
       return;
     }
     if (phase === 'bet') {
@@ -250,5 +263,5 @@
     canLeave: function () { return phase === 'bet'; },
     busy: function () { return phase !== 'bet'; },
   });
-  root.ThreeCard = { analyze: analyze, rank3: rank3, handText: handText, whyHtml: whyHtml, verdict: verdict, oddsRows: oddsRows, DEALER_QUAL: DEALER_QUAL };
+  root.ThreeCard = { line: line, picture: picture, RULE: RULE, analyze: analyze, rank3: rank3, handText: handText, whyHtml: whyHtml, verdict: verdict, oddsRows: oddsRows, DEALER_QUAL: DEALER_QUAL };
 })(this);

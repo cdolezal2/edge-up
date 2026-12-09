@@ -260,17 +260,21 @@
     busy = false;
     loop();
   }
+  var TIER_TIP = { 1: 'Raise from any seat.', 2: 'Raise from any seat; you can call a raise.', 3: 'Play it, best from late position.', 4: 'Only play it cheaply from late position.', 5: 'Fold unless you can check for free.' };
+  function coachLine(sit, rec, tell, code, tierName) {
+    var eq = C.pct(sit.eq.equity);
+    if (T.street === 'preflop' && tell) return code + ' is a ' + tierName.toLowerCase() + ' starting hand. ' + TIER_TIP[sit.tier];
+    if (sit.toCall > 0) return 'You win ' + eq + ' and the call needs ' + C.pct(sit.potOdds) + '.' + (!tell ? '' : rec.id === 'fold' ? ' That\'s not enough, so fold.' : rec.id === 'raise' ? ' You\'re well ahead, so raise to ' + money(rec.to) + '.' : ' That\'s enough, so call.');
+    return 'You win ' + eq + ' against ' + sit.opps + ' player' + (sit.opps > 1 ? 's' : '') + '.' + (!tell ? '' : rec.why === 'value' ? ' Bet ' + money(rec.to) + ' so worse hands pay you.' : rec.why === 'semi' ? ' Bet ' + money(rec.to) + ': your draw hits often, and they may fold now.' : ' Check and keep the pot small.');
+  }
   function mistakeHtml(id, sit) {
-    var eq = sit.eq.equity, need = sit.potOdds;
-    var head = id === 'fold' ? 'Folding gave up a profitable call' : 'That call costs you money over time';
-    return '<h2 class="bad-h">' + head + '</h2>' +
-      '<p class="situation">You had to call ' + money(sit.toCall) + ' to win a pot of ' + money(sit.pot) + '.</p>' +
-      '<div class="compare"><div class="odds"><div class="odds-title">You needed</div><div class="big-num">' + C.pct(need) + '</div><div class="odds-nums">chance to win, to break even on the call</div></div>' +
-      '<div class="odds"><div class="odds-title">You had</div><div class="big-num">' + C.pct(eq) + '</div><div class="odds-nums">against ' + sit.opps + ' opponent' + (sit.opps > 1 ? 's' : '') + '</div></div></div>' +
-      '<h3>Why it matters</h3><p>' + (id === 'fold'
-        ? 'When your chance of winning is bigger than the share of the pot you have to put in, calling makes money in the long run, even though you\'ll lose this particular hand often.'
-        : 'When your chance of winning is smaller than the share of the pot you have to put in, every call loses money in the long run, even when it occasionally works out.') + '</p>' +
-      '<p class="note">These odds assume your opponents could hold any two cards. Players who bet big usually have something, so in real games lean toward folding when it\'s close.</p>';
+    var eq = sit.eq.equity, need = sit.potOdds, cost = Math.abs(eq * (sit.pot + sit.toCall) - sit.toCall);
+    return '<h2 class="bad-h">' + (id === 'fold' ? 'Call beats fold' : 'Fold beats call') + '</h2>' +
+      '<p class="situation">Call ' + money(sit.toCall) + ' to win a pot of ' + money(sit.pot) + '</p>' +
+      C.picRows([{ name: 'Call needs', frac: need, cls: 'p', text: C.pct(need) }, { name: 'You had', frac: eq, cls: eq >= need ? 'w' : 'l', text: C.pct(eq) }], 'Chance to win the hand, against ' + sit.opps + ' opponent' + (sit.opps > 1 ? 's' : '')) +
+      '<p>' + (id === 'fold' ? 'Your chance beats the price, so calls like this make money over time, even though you lose this hand often.' : 'Your chance is below the price, so calls like this lose money over time, even when one works out.') + '</p>' +
+      C.costPill('Costs about ' + money(C.round2(cost)) + ' on this decision', cost < 0.5) +
+      C.ruleBox('Call when your chance to win is bigger than call ÷ (pot + call).');
   }
 
   // ---------- end of hand ----------
@@ -596,7 +600,10 @@
     lastSit = sit;
     var toCall = sit.toCall, maxTo = s.bet + s.stack, minTo = Math.min(Math.max(T.currentBet + T.minRaise, st.bb), maxTo);
     $('heFold').disabled = toCall === 0; // never fold when you can check for free
-    $('heCall').textContent = toCall === 0 ? 'Check' : toCall >= s.stack ? 'Call all-in ' + money(s.stack) : 'Call ' + money(toCall);
+    var show = C.hints(), eqTxt = C.pct(sit.eq.equity);
+    C.btnOdds($('heFold'), 'Fold', show && toCall ? 'save ' + money(toCall) : '', show && rec.id === 'fold');
+    C.btnOdds($('heCall'), toCall === 0 ? 'Check' : toCall >= s.stack ? 'Call all-in ' + money(s.stack) : 'Call ' + money(toCall),
+      show ? (toCall ? 'win ' + eqTxt + ' · need ' + C.pct(sit.potOdds) : 'free') : '', show && rec.id === (toCall ? 'call' : 'check'));
     var canRaise = s.stack > toCall;
     if (T.street && !T.trail.some(function (x) { return x.street === T.street; })) {
       var o0 = T.board.length && T.board.length < 5 ? P.outs(s.cards, T.board) : null;
@@ -605,9 +612,8 @@
     raiseCtx = { minTo: minTo, maxTo: maxTo, rec: rec, val: rec.id === 'raise' ? rec.to : minTo };
     closeRaise();
     $('heRaise').disabled = !canRaise;
-    $('heRaise').textContent = maxTo <= T.currentBet || minTo >= maxTo ? 'All-in ' + money(maxTo) : T.currentBet ? 'Raise' : 'Bet';
-    var show = C.hints();
-    [['heFold', 'fold'], ['heCall', toCall ? 'call' : 'check'], ['heRaise', 'raise']].forEach(function (p) { $(p[0]).classList.toggle('suggested', show && rec.id === p[1]); });
+    C.btnOdds($('heRaise'), maxTo <= T.currentBet || minTo >= maxTo ? 'All-in ' + money(maxTo) : T.currentBet ? 'Raise' : 'Bet',
+      show && rec.id === 'raise' && rec.to ? 'to ' + money(rec.to) : '', show && rec.id === 'raise');
     renderCoach(sit, rec);
   }
 
@@ -676,19 +682,20 @@
     var lose = Math.max(0, 1 - eq.win - eq.tie);
     var tell = C.hints();
     var html = '<div class="coach-head"><span class="rec">' + (tell ? 'Coach: ' + label : 'Your odds') + '</span><span class="sub">' + (made ? made : code + ' · ' + tierName + ' starting hand') + '</span></div>' +
-      '<div class="odds dark"><div class="odds-title">Your chance against ' + sit.opps + ' opponent' + (sit.opps > 1 ? 's' : '') + '</div><div class="stack"><span class="w" style="width:' + eq.win * 100 + '%"></span><span class="p" style="width:' + eq.tie * 100 + '%"></span><span class="l" style="width:' + lose * 100 + '%"></span></div>' +
-      '<div class="odds-nums"><span class="tw">Win ' + C.pct(eq.win) + '</span><span class="tp">Tie ' + C.pct(eq.tie) + '</span><span class="tl">Lose ' + C.pct(lose) + '</span></div></div>';
-    if (sit.toCall > 0) html += '<p><b>Pot odds:</b> call ' + money(sit.toCall) + ' to win ' + money(sit.pot) + '. You need to win <b>' + C.pct(sit.potOdds) + '</b> of the time to break even, and you have <b>' + C.pct(eq.equity) + '</b>.' + (tell ? ' ' + (eq.equity >= sit.potOdds ? 'Calling is profitable.' : 'Calling loses money over time.') : '') + '</p>';
+      '<div class="odds dark"><div class="stack"><span class="w" style="width:' + eq.win * 100 + '%"></span><span class="p" style="width:' + eq.tie * 100 + '%"></span><span class="l" style="width:' + lose * 100 + '%"></span></div>' +
+      '<div class="odds-nums"><span class="tw">Win ' + C.pct(eq.win) + '</span><span class="tp">Tie ' + C.pct(eq.tie) + '</span><span class="tl">Lose ' + C.pct(lose) + '</span><span>against ' + sit.opps + ' opponent' + (sit.opps > 1 ? 's' : '') + '</span></div></div>' +
+      '<p class="coach-line">' + coachLine(sit, rec, tell, code, tierName) + '</p>';
+    var more = '';
+    if (sit.toCall > 0) more += '<p><b>Pot odds:</b> call ' + money(sit.toCall) + ' to win ' + money(sit.pot) + '. You need to win ' + C.pct(sit.potOdds) + ' of the time to break even, and you have ' + C.pct(eq.equity) + '.</p>';
     var o = P.outs(s.cards, T.board);
     if (o && o.total) {
       var unseen = 52 - 2 - T.board.length, nextCard = o.total / unseen, byRiver = T.board.length === 3 ? 1 - (1 - o.total / unseen) * (1 - o.total / (unseen - 1)) : nextCard;
-      html += '<p><b>Draw:</b> ' + (o.flush ? 'flush draw' : '') + (o.flush && o.straight ? ' plus ' : '') + (o.straight ? 'straight draw' : '') + ', ' + o.total + ' outs. ' + C.pct(nextCard) + ' to hit on the next card' + (T.board.length === 3 ? ', ' + C.pct(byRiver) + ' by the river' : '') + '. Quick rule: outs × ' + (T.board.length === 3 ? '4' : '2') + ' ≈ your percentage.</p>';
+      more += '<p><b>Draw:</b> ' + (o.flush ? 'flush draw' : '') + (o.flush && o.straight ? ' plus ' : '') + (o.straight ? 'straight draw' : '') + ', ' + o.total + ' outs. ' + C.pct(nextCard) + ' to hit on the next card' + (T.board.length === 3 ? ', ' + C.pct(byRiver) + ' by the river' : '') + '. Quick rule: outs × ' + (T.board.length === 3 ? '4' : '2') + ' ≈ your percentage.</p>';
     }
-    if (!tell) { /* suggestions off: show the numbers, the player decides */ }
-    else if (T.street === 'preflop') html += '<p><b>' + code + '</b> is a ' + tierName.toLowerCase() + ' starting hand. ' + ({ 1: 'Raise from any seat.', 2: 'Raise from any seat; you can call a raise.', 3: 'Good to play, especially from late position (near the dealer button).', 4: 'Only play cheaply from late position.', 5: 'Fold unless you\'re in the big blind and can check for free.' })[sit.tier] + (sit.late ? ' You\'re in late position, which lets you act after most players.' : '') + '</p>';
-    if (T.street !== 'preflop') html += trailHtml(false);
-    if (tell) html += raiseAdvice(sit, rec);
-    html += '<p class="ins">Odds assume opponents could hold any two cards. Someone who bets big usually has a real hand, so be more careful against heavy action.</p>';
+    if (T.street !== 'preflop') more += trailHtml(false);
+    if (tell) more += raiseAdvice(sit, rec);
+    more += '<p class="ins">Odds assume opponents could hold any two cards. Someone who bets big usually has a real hand, so be more careful against heavy action.</p>';
+    html += '<details class="coach-more"><summary>More about this hand</summary>' + more + '</details>';
     el.innerHTML = html;
   }
 

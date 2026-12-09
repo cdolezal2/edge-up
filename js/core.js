@@ -353,6 +353,36 @@
     return { value: function () { return sel; } };
   }
 
+  // ---------- coach explanation pieces (shared by every game) ----------
+  // Picture rows: [{ name, best, w, p, l }] for win/push/lose bars, or [{ name, best, frac, text }] for a single filled bar.
+  function pctTxt(x) { return x > 0 && x < 0.005 ? '<1%' : Math.round(x * 100) + '%'; }
+  function picRows(rows, key) {
+    var html = '<div class="pic">' + rows.map(function (r) {
+      var bar;
+      if (r.frac !== undefined) {
+        var f = Math.max(1.5, Math.min(100, r.frac * 100)), out = f < 38;
+        bar = '<div class="pic-bar one"><span class="' + (r.cls || 'w') + '" style="flex:0 0 ' + f + '%"></span><b class="pv' + (out ? ' out' : '') + '" style="left:' + (out ? 'calc(' + f + '% + 6px)' : '8px') + '">' + (r.text || '') + '</b></div>';
+      }
+      else if (r.half) bar = '<div class="pic-bar"><span class="p" style="flex:1">' + r.half + '</span></div>';
+      else bar = '<div class="pic-bar">' + [['w', r.w], ['p', r.p], ['l', r.l]].map(function (x) {
+        return x[1] > 0.004 ? '<span class="' + x[0] + '" style="flex:' + x[1] + '">' + (x[1] >= 0.07 ? pctTxt(x[1]) : '') + '</span>' : '';
+      }).join('') + '</div>';
+      return '<div class="pic-row' + (r.best ? ' best' : '') + '"><span class="nm">' + r.name + '</span>' + bar + '</div>';
+    }).join('') + '</div>';
+    if (key === 'wpl') html += '<div class="pic-key"><span><i class="w"></i>Win</span><span><i class="p"></i>Push</span><span><i class="l"></i>Lose</span></div>';
+    else if (key) html += '<div class="pic-key">' + key + '</div>';
+    return html;
+  }
+  function ruleBox(text) { return text ? '<div class="rule-box"><span class="rule-pill">Rule</span><span>' + text + '</span></div>' : ''; }
+  function costPill(text, close) { return '<p class="cost-pill' + (close ? ' close' : '') + '">' + text + '</p>'; }
+  // Odds under an action button's label when the coach is on; the best move gets a "Best" tag.
+  function btnOdds(btn, label, sub, best) {
+    if (!btn) return;
+    btn.innerHTML = '<span class="bl">' + label + '</span>' + (sub ? '<small class="bo">' + sub + '</small>' : '');
+    btn.classList.toggle('has-odds', !!sub);
+    btn.classList.toggle('suggested', !!best);
+  }
+
   root.Core = {
     $: $, load: load, save: save, money: money, round2: round2, sleep: sleep,
     prefs: prefs, setPref: setPref, teach: teach, hints: hints, feedback: feedback, onChange: onChange,
@@ -368,6 +398,7 @@
     exportData: exportData, importData: importData,
     current: function () { return current; },
     busy: function () { return !!(current && games[current] && games[current].busy && games[current].busy()); },
+    picRows: picRows, ruleBox: ruleBox, costPill: costPill, btnOdds: btnOdds,
     pct: function (x, d) { if (x > 0 && x < 0.005 && !d) return '<1%'; return (x * 100).toFixed(d || 0) + '%'; },
     init: function () {
       wireModal();
