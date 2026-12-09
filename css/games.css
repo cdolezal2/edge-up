@@ -1050,7 +1050,47 @@ button.vp-mini-c { background: none; border: 0; padding: 0; font: inherit; } .vp
 .dc-prog { position: relative; height: 8px; border-radius: 4px; background: rgba(255,255,255,.1); margin: 12px 0 4px; }
 .dc-prog > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: linear-gradient(90deg, #8a6a1e, #f1d17a); }
 .dc-prog span { position: absolute; top: -3px; width: 3px; height: 14px; margin-left: -1.5px; border-radius: 2px; background: rgba(255,255,255,.35); }
-.dc-prog span.ok { background: #3fae6a; } .dc-prog span.miss { background: #e0675d; }
+.dc-prog span.ok { background: #3fae6a; } .dc-prog span.miss { background: #e0675d; } .dc-prog span.near { background: #e0b44a; }
+.dd-hud { grid-template-columns: repeat(3, 1fr); }
+.dd-tap { background: none; border: 0; padding: 18px 30px; cursor: pointer; border-radius: 16px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.dd-tap:focus-visible { outline: 2px solid #f1d17a; }
+.dd-back { display: block; width: var(--card-w, 64px); height: var(--card-h, 90px); transform: scale(1.35); border-radius: 8px; border: 2px dashed rgba(241,209,122,.5); }
+.dd-deal { min-width: 220px; touch-action: manipulation; }
+.dd-tier { font-family: "Limelight", Georgia, serif; font-size: 26px !important; color: #f1d17a; margin: 0 0 2px !important; }
+.dd-scale { position: relative; height: 34px; border-radius: 8px; overflow: visible; margin: 34px 0 4px; }
+.dd-band { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; border-right: 1px solid rgba(0,0,0,.35); overflow: hidden; }
+.dd-band:first-child { border-radius: 8px 0 0 8px; } .dd-band:last-child { border-radius: 0 8px 8px 0; border-right: 0; }
+.dd-band em { font-style: normal; font-size: 11px; font-weight: 700; white-space: nowrap; padding: 0 4px; }
+.dd-band.s4 { background: #f1d17a; color: #1b1b1b; } .dd-band.s3 { background: #b99a35; color: #1b1b1b; } .dd-band.s2 { background: #8a7a30; color: #fff; } .dd-band.s1 { background: #6b5a2a; color: #e8ecf6; }
+.dd-band:nth-child(2) { background: #e2bf5c; }
+.dd-mark { font-style: normal; position: absolute; top: -6px; bottom: -6px; width: 3px; margin-left: -1.5px; background: #fff; border-radius: 2px; box-shadow: 0 0 0 2px #141c33; }
+.dd-mark b { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 3px; white-space: nowrap; font-size: 12px; color: #fff; }
+.dd-mark.end b { left: auto; right: 0; transform: none; } .dd-mark.start b { left: 0; transform: none; }
+.dd-mark.avg { background: #9fb0d6; } .dd-mark.avg b { top: 100%; bottom: auto; margin: 3px 0 0; color: #9fb0d6; }
+.dd-ticks { position: relative; height: 30px; font-size: 11px; color: #7f8fb5; margin-bottom: 14px; }
+.dd-ticks span { position: absolute; top: 14px; transform: translateX(-50%); } .dd-ticks span:first-child { left: 0; transform: none; }
+.dd-legend { display: none; flex-wrap: wrap; gap: 4px 12px; margin: -6px 0 14px; font-size: 12px; color: #9fb0d6; }
+.dd-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.dd-legend i.s4 { background: #f1d17a; } .dd-legend span:nth-child(2) i { background: #e2bf5c; } .dd-legend i.s3 { background: #b99a35; } .dd-legend i.s2 { background: #8a7a30; } .dd-legend i.s1 { background: #6b5a2a; }
+.dd-splits { display: grid; gap: 6px; }
+.dd-split { background: rgba(255,255,255,.05); border-radius: 10px; padding: 0 14px; border-left: 4px solid #3fae6a; }
+.dd-split.near { border-left-color: #e0b44a; } .dd-split.miss { border-left-color: #d0574e; }
+.dd-split summary { display: grid; grid-template-columns: 28px 70px 1fr; gap: 10px; padding: 10px 0; align-items: center; font-variant-numeric: tabular-nums; }
+div.dd-split { display: grid; grid-template-columns: 28px 70px 1fr; gap: 10px; padding: 10px 14px; align-items: center; font-variant-numeric: tabular-nums; }
+.dd-split summary { cursor: pointer; list-style: none; } .dd-split summary::-webkit-details-marker { display: none; }
+.dd-q { font-weight: 700; color: #f1d17a; } .dd-res { color: #c9d3ea; font-size: 14px; }
+.dd-split p { margin: 0 0 8px; color: #9fb0d6; font-size: 13px; }
+.dd-cards { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 12px; } .dd-cards div { display: flex; flex-direction: column; align-items: center; gap: 2px; } .dd-cards small { font-size: 12px; color: #c9d3ea; font-variant-numeric: tabular-nums; }
+.dd-stats { margin-top: 18px; }
+.dd-nums { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.dd-nums div { background: rgba(255,255,255,.05); border-radius: 10px; padding: 10px 6px; text-align: center; display: flex; flex-direction: column; }
+.dd-nums b { font-size: 22px; color: #f1d17a; font-variant-numeric: tabular-nums; } .dd-nums span { font-size: 11.5px; color: #9fb0d6; }
+.dd-dist { display: grid; gap: 5px; margin: 14px 0 6px; max-width: 460px; }
+.dd-row { display: grid; grid-template-columns: 96px 1fr; gap: 8px; align-items: center; font-size: 13px; color: #c9d3ea; }
+.dd-row i { font-style: normal; display: block; background: rgba(255,255,255,.14); border-radius: 4px; padding: 2px 6px; text-align: right; font-size: 12px; font-weight: 700; min-width: 22px; box-sizing: border-box; }
+.dd-row.today i { background: #f1d17a; color: #1b1b1b; }
+.dy-day.perfect { position: relative; } .dy-day.perfect::after { content: ''; position: absolute; bottom: 3px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+@media (max-width: 560px) { .dd-nums { grid-template-columns: repeat(3, 1fr); } .dd-band.narrow em { display: none; } .dd-legend { display: flex; } .dd-split summary, div.dd-split { grid-template-columns: 22px 56px 1fr; } }
 .dc-stage { min-height: 340px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; margin-top: 10px; border-radius: 14px;
   background: radial-gradient(120% 90% at 50% 30%, #1f6b3f 0%, #134a2b 70%, #0e3a22 100%); box-shadow: inset 0 0 0 6px #3a2614, inset 0 0 0 8px #6b4a24; padding: 20px 14px; }
 .dc-cardslot { min-height: var(--card-h); display: flex; align-items: center; justify-content: center; }

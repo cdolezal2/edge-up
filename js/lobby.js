@@ -129,9 +129,9 @@
   function dailyBanner() {
     if (!root.Daily) return '';
     var d = Daily.status();
-    var msg = d.done ? (d.bust ? 'Three strikes today. Tomorrow\'s shoe is a new one.' : 'Today: <b>' + d.decks + ' decks in ' + d.time + '</b>. Come back tomorrow for a new shoe.') : d.started ? 'You\'re partway through today\'s shoe. It asks for your count when you return.' : 'Today\'s shoe: <b>' + d.decks + ' decks</b>, the same cards for everyone. Count it as fast as you can.';
-    return '<a class="daily-banner" href="#daily"><div class="db-title"><span>The Daily Count</span><b>No. ' + d.number + '</b></div><p>' + msg + '</p>' +
-      '<div class="db-side"><span class="db-streak"><b>' + d.streak + '</b> day streak</span><span class="btn primary">' + (d.done ? 'See results' : d.started ? 'Keep counting' : 'Count today\'s shoe') + '</span></div></a>';
+    var msg = d.done ? 'Today: <b>' + d.time + ', ' + d.tier + '</b>' + (d.perfect ? ', a perfect deck' : '') + '. Come back tomorrow for a new deck.' : d.started ? 'You\'re partway through today\'s deck. The clock is stopped until you deal again.' : 'One deck, the same 52 cards for everyone. Deal it yourself and count it as fast as you can. The pro bar is 25 seconds.';
+    return '<a class="daily-banner" href="#daily"><div class="db-title"><span>Deck Dash</span><b>No. ' + d.number + '</b></div><p>' + msg + '</p>' +
+      '<div class="db-side"><span class="db-streak"><b>' + d.streak + '</b> day streak</span><span class="btn primary">' + (d.done ? 'See results' : d.started ? 'Keep dealing' : 'Count today\'s deck') + '</span></div></a>';
   }
   // Your most common slips, grouped into patterns (weighted by how often you repeated them).
   var MOVE_ING = { hit: 'Hitting', stand: 'Standing on', double: 'Doubling', split: 'Splitting', surrender: 'Surrendering' };

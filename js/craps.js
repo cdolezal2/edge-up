@@ -391,7 +391,8 @@
   window.addEventListener('pagehide', function () { allPaths(S.bets).forEach(function (p) { wallet.give(get(S.bets, p)); }); S.bets = newBets(); });
 
   C.register('craps', {
-    enter: function () { visible = true; render(); C.firstVisitGuide('craps'); },
+    // A fresh table every visit: no roll history carried over from last time.
+    enter: function () { visible = true; history = []; C.save('crHistory', history); undo = []; render(); C.firstVisitGuide('craps'); },
     // Leaving returns every bet still on the layout (contract bets block leaving, see canLeave).
     leave: function () { visible = false; if (!rolling) { allPaths(S.bets).forEach(function (p) { wallet.give(get(S.bets, p)); }); S.bets = newBets(); S.point = null; undo = []; } },
     canLeave: function () {
