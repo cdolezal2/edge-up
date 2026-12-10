@@ -228,3 +228,6 @@ table.odds.gain td.muted { color: var(--soft); }
 .vph span.r { color: #b3261e; }
 .vph span.x { opacity: .35; font-weight: 400; }
 table.odds.vpx td { vertical-align: middle; }
+/* Next questions: links from a guide to the ones that answer what readers ask next */
+ul.nextq { padding-left: 1.2em; }
+ul.nextq li { margin: .35em 0; }

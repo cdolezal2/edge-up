@@ -466,6 +466,7 @@ function houseEdgePage(EXTRA) {
       '<h2>The 10 cheapest bets</h2>' + L.bars(all.slice(0, 10).map(r => ({ name: `<a href="${r[2]}">${esc(r[0])}</a>`, sub: r[3], value: r[1], text: pcE(r[1]), cls: 'g' })), 'House edge', 0.05) +
       '<h2>The 10 most expensive</h2>' + L.bars(all.slice(-10).reverse().map(r => ({ name: `<a href="${r[2]}">${esc(r[0])}</a>`, sub: r[3], value: r[1], text: pcE(r[1]), cls: 'r' })), 'House edge') +
       groups.map(x => `<h2><a href="${x.href}">${esc(x.game)}</a></h2><table class="odds"><thead><tr><th>Bet</th><th>House edge</th><th>Lost per $100 bet</th></tr></thead><tbody>${x.rows.slice().sort((a, b) => a[1] - b[1]).map(row).join('')}</tbody></table>`).join('') +
+      require('./crosslinks.js').LINKS['house-edge-of-every-casino-bet'].reduce((h, [sl, q]) => h + `<li><a href="${sl}.html">${q}</a></li>`, '<h2>Next questions</h2><ul class="nextq">') + '</ul>' +
       `<h2>How these are calculated</h2><p>Blackjack is exact for ${RULES_TEXT}. Craps, roulette, Three Card Poker and the side bets are exact from the payouts and the number of ways each result can happen. Baccarat is exact over every possible 8-deck deal. Video poker is exact over all 2,598,960 deals with perfect strategy. Texas Hold'em isn't listed: you play other players, and the casino takes a rake from each pot instead.</p>` +
       L.rule('Pick the bet before the game. The same table can have a 1% bet and a 25% bet.') +
       L.faqs([['What is the lowest house edge in a casino?', 'The craps odds bet, at 0%. You can only make it behind a pass, don\'t pass, come or don\'t come bet.'], ['What is the house edge in blackjack?', `About ${(bj * 100).toFixed(2)}% with perfect basic strategy, 6 decks, 3:2 blackjack and the dealer hitting soft 17. Guessing instead of following the chart costs 2% or more.`]]) +
@@ -591,7 +592,7 @@ function makeArticles(EXTRA) {
     (x.drop || []).forEach(re => { body = body.replace(re, x.dropTo || ''); });
     return Object.assign({}, a, x, { body });
   });
-  return old.concat(fresh, batch2, batch3, batch4, batch5, batch6, batch7);
+  return require('./crosslinks.js').apply(old.concat(fresh, batch2, batch3, batch4, batch5, batch6, batch7));
 }
 const HUB_BY_KICKER = { Blackjack: ['Blackjack', 'blackjack/index.html'], Craps: ['Craps', 'craps/index.html'], Roulette: ['Roulette', 'roulette/index.html'], Baccarat: ['Baccarat', 'baccarat/index.html'], 'Three Card Poker': ['Three Card Poker', 'threecard/index.html'], 'Video poker': ['Video poker', 'videopoker/index.html'], "Texas Hold'em": ["Texas Hold'em", 'holdem/index.html'], 'Side bets': ['Side bets', 'side-bets/index.html'] };
 function articlePages() {
