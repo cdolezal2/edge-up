@@ -13,7 +13,7 @@ module.exports = function (ctx) {
   return {
     'how-to-get-an-edge-at-the-casino': {
       answer: 'Three things work: pick bets with a small house edge, make the right decision every hand, and in blackjack, count cards. Betting systems, streaks and "due" numbers don\'t.',
-      top: '<h2>The bet you pick matters most</h2><p>Average loss per hour for a $25 bettor playing 60 rounds an hour:</p>' + L.bars([
+      top: '<h2>1. Play the games with the smallest edge</h2><p>Average loss per hour for a $25 bettor playing 60 rounds an hour:</p>' + L.bars([
         ['Blackjack, basic strategy', bj], ['Craps pass line with full odds', 0.005], ['Baccarat, Banker', 0.0106], ['Three Card Poker, ante', 0.0337], ['American roulette', 0.0526], ['Lucky Ladies side bet', sb('Lucky Ladies').edge],
       ].map(r => ({ name: r[0], sub: sp(r[1]) + ' house edge', value: r[1] * HOUR, text: '$' + (r[1] * HOUR).toFixed(0) + ' an hour', cls: cls(r[1]) })), 'Craps with full odds is "under 0.5%", so this is an upper bound.'),
       drop: [/<h2>1\. Play the games[\s\S]*?<\/tbody><\/table>\n/],
@@ -22,7 +22,8 @@ module.exports = function (ctx) {
     },
     'how-to-count-cards-in-blackjack': {
       answer: 'Give every card a value: 2 to 6 count +1, 7 to 9 count 0, tens and Aces count −1. Keep a running total, divide it by the decks left to get the true count, and bet more when the true count is +2 or higher.',
-      top: L.strip([{ label: '+1', cls: 'g', items: ['2', '3', '4', '5', '6'] }, { label: '0', cls: 'y', items: ['7', '8', '9'] }, { label: '−1', cls: 'r', items: ['10', 'J', 'Q', 'K', 'A'] }], 'Hi-Lo card values: 2 to 6 are +1, 7 to 9 are 0, tens and Aces are −1') + '<p class="small center">Hi-Lo values. A full deck adds up to exactly 0.</p>',
+      top: '<h2>Step 1: Learn the card values</h2>' + L.strip([{ label: '+1', cls: 'g', items: ['2', '3', '4', '5', '6'] }, { label: '0', cls: 'y', items: ['7', '8', '9'] }, { label: '−1', cls: 'r', items: ['10', 'J', 'Q', 'K', 'A'] }], 'Hi-Lo card values: 2 to 6 are +1, 7 to 9 are 0, tens and Aces are −1') + '<p class="small center">Hi-Lo values. A full deck adds up to exactly 0.</p>',
+      related: ['how-to-count-cards-at-a-real-table', 'running-count-vs-true-count', 'card-counting-index-plays'],
       drop: [/<h2>Step 1: Learn the card values<\/h2>[\s\S]*?<p>There are as many[^<]*<\/p>\n/],
       rule: 'Bet more only when the true count is +2 or higher. Otherwise bet the minimum.',
       quiz: ['The first hand shows 5, 9, K, 3, 2 and an Ace. What\'s the running count?', [['+1', '5, 3 and 2 are +1 each, K and A are −1 each, and 9 is 0: +3 − 2 = +1.'], ['0', 'Count again: three small cards (+3) and two big ones (−2) make +1.'], ['+2', 'The 9 counts 0 and the K and A count −1 each, so it\'s +1.']], 0],

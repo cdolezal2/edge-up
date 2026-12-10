@@ -6,6 +6,8 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
 
+  // Ask the browser to keep this site's storage when space runs low, so stats aren't cleared to make room.
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* not supported */ }
   function load(key, def) { try { var v = localStorage.getItem('cc.' + key); return v ? JSON.parse(v) : def; } catch (e) { return def; } }
   function save(key, val) { try { localStorage.setItem('cc.' + key, JSON.stringify(val)); } catch (e) { /* storage unavailable */ } }
 
@@ -157,6 +159,7 @@
   // ---------- router ----------
   var games = {}, current = null;
   function register(name, game) { games[name] = game; }
+  function canLeaveNow() { return !(current && games[current] && games[current].canLeave) || games[current].canLeave() === true; }
   function route() {
     var name = (location.hash || '#lobby').slice(1);
     if (!games[name] && name !== 'lobby') name = 'lobby';
@@ -169,7 +172,8 @@
     if (current !== name && $('modal').open) closeModal(); // a dialog belongs to the screen that opened it
     // Stepping out to practice mistakes and back to the same table keeps the table's session going.
     // A new session (coming in from the lobby) starts at a cleared table: no cards or chips left from last time.
-    var keep = name === 'practice' || (current === 'practice' && session && session.game === name);
+    var side = function (n) { return n === 'practice' || n === 'stats'; };
+    var keep = side(name) || (side(current) && session && session.game === name);
     // When a session really ends, the table it belonged to gets to tidy up (Hold'em cashes out your stack).
     var endingGame = current !== name && !keep && session ? session.game : null;
     if (endingGame && games[endingGame] && games[endingGame].end) games[endingGame].end();
@@ -177,7 +181,7 @@
     document.querySelectorAll('.view').forEach(function (v) { v.hidden = v.id !== 'view-' + name; });
     current = name;
     $('btnLobby').hidden = name === 'lobby';
-    if (games[name] && games[name].enter) { if (name !== 'practice' && (!session || session.game !== name)) { startSession(name); if (games[name].fresh) games[name].fresh(); } games[name].enter(); }
+    if (games[name] && games[name].enter) { if (!side(name) && (!session || session.game !== name)) { startSession(name); if (games[name].fresh) games[name].fresh(); } games[name].enter(); }
     if (name === 'lobby' && root.Lobby) root.Lobby.render();
     if (ended && sessionHook) setTimeout(function () { sessionHook(ended); }, 60);
     window.scrollTo(0, 0);
@@ -391,7 +395,7 @@
     wallet: wallet, checkBroke: checkBroke, START_BANKROLL: START_BANKROLL,
     stats: function () { return stats; }, onSessionEnd: function (fn) { sessionHook = fn; }, session: function () { return session; }, bucket: bucket, recordRound: recordRound, recordDecision: recordDecision, resetStats: resetStats,
     openModal: openModal, closeModal: closeModal, toast: toast, hideToast: hideToast,
-    register: register, route: route, renderTop: renderTop, chipRack: chipRack,
+    register: register, canLeaveNow: canLeaveNow, route: route, renderTop: renderTop, chipRack: chipRack,
     chipStack: chipStack, flyChip: flyChip, chipClassFor: chipClassFor,
     random: random, randInt: randInt, shuffle: shuffle, tally: tally, fairness: fairness, resetFair: resetFair,
     addMistake: addMistake, openMistakes: openMistakes, allMistakes: function () { return mistakes.slice(); }, markMistake: markMistake, learnedCount: learnedCount,

@@ -32,9 +32,17 @@ function textOnly(s) { return String(s).replace(/<[^>]+>/g, ''); }
 const OG_BY_DIR = { blackjack: 'blackjack', craps: 'craps', roulette: 'roulette', holdem: 'holdem', 'side-bets': 'sidebets', threecard: 'threecard', baccarat: 'baccarat', videopoker: 'videopoker' };
 const OG_BY_KICKER = { "Texas Hold'em": 'holdem', 'Video poker': 'videopoker', 'Start here': 'site', 'Card counting': 'counting', 'Best bets': 'playbook', Blackjack: 'blackjack', 'Side bets': 'sidebets', Craps: 'craps', Baccarat: 'baccarat', 'Three Card Poker': 'threecard', Roulette: 'roulette' };
 function ogKey(o) { const dir = o.path.split('/')[0]; return OG_BY_DIR[dir] || OG_BY_KICKER[o.kicker] || 'playbook'; }
+const SEARCH = [];
 function page(o) {
   const url = (SITE + '/playbook/' + o.path).replace(/index\.html$/, '');
   urls.push(url);
+  if (o.path !== 'index.html') {
+    const ans = (o.body.match(/<div class="answer"><b>Short answer<\/b>([\s\S]*?)<\/div>/) || [])[1];
+    const qs = (o.body.match(/<summary>[^<]*<\/summary>/g) || []).map(x => textOnly(x)).join(' ');
+    const hs = (o.body.match(/<h2>[^<]*<\/h2>/g) || []).map(x => textOnly(x)).filter(x => !/^(Questions|Keep reading)$/.test(x)).join(' ');
+    SEARCH.push(Object.assign({ u: o.path.replace(/index\.html$/, ''), t: textOnly(o.h1), k: o.kicker || (o.crumbs && o.crumbs.length ? o.crumbs[o.crumbs.length - 1][0] : ''), d: o.desc },
+      ans ? { a: textOnly(ans) } : {}, qs ? { q: qs } : {}, hs ? { h: hs } : {}));
+  }
   const depth = o.path.split('/').length - 1;
   const up = '../'.repeat(depth);
   const crumbs = [['Playbook', up + 'index.html']].concat(o.crumbs || []);
@@ -77,7 +85,7 @@ ${faq}
 <header class="site"><a class="brand" href="${up}../index.html#lobby"><img class="brand-mark" src="${up}../icon.svg" alt="" width="26" height="26">Edge Up</a><nav class="site-nav"><a href="${up}index.html">Playbook</a><a href="${up}index.html#reference">Odds tables</a><a href="${up}../index.html#feedback">Feedback</a><a class="play" href="${up}../index.html${o.app || '#lobby'}">Play free</a></nav></header>
 <main${o.article ? ' class="prose"' : ''}>
 ${o.noCrumbs ? '' : `<nav class="crumbs">${crumbs.map(c => `<a href="${c[1]}">${esc(c[0])}</a>`).join(' <span>/</span> ')}</nav>`}
-${o.kicker ? `<p class="post-kicker">${esc(o.kicker)}</p>` : ''}<h1>${o.h1}</h1>${o.article ? `<p class="updated">Updated __MONTH__${o.minutes ? ` · ${o.minutes} minute read` : ''}</p>` : ''}
+${o.kicker ? `<p class="post-kicker">${esc(o.kicker)}</p>` : ''}${o.hideH1 ? '' : `<h1>${o.h1}</h1>`}${o.article ? `<p class="updated">Updated __MONTH__${o.minutes ? ` · ${o.minutes} minute read` : ''}</p>` : ''}
 ${o.body}
 <aside class="cta"><div><b>${o.ctaTitle || 'Practice it with live odds'}</b><p>${o.ctaText || 'Play with free play money. Turn the coach on to see the odds and the best move as you play.'}</p></div><a class="play big" href="${o.ctaHref || up + '../index.html' + (o.app || '#lobby')}">${o.ctaButton || 'Open the table'}</a></aside>
 </main>
@@ -598,29 +606,13 @@ function articlePages() {
   });
 }
 function hub() {
-  const groups = [];
-  ARTICLES.forEach(a => { let g = groups.find(x => x[0] === a.kicker); if (!g) groups.push(g = [a.kicker, []]); g[1].push(a); });
   page({
     path: 'index.html',
     title: 'The Playbook: Casino Strategy, Card Counting and the Real Odds | Edge Up',
     desc: 'How to get an edge at the casino: card counting, blackjack basic strategy, the best and worst bets, side bets exposed, and the exact odds for every hand and bet.',
-    h1: 'The Playbook',
+    h1: 'The Playbook', hideH1: true,
     noCrumbs: true,
-    body: `<p class="lede">Plain-English strategy for the casino, with real percentages. Learn the right play here, then practice it at the tables with free play money.</p>
-${groups.map(g => `<h2>${esc(g[0])}</h2><div class="posts">${g[1].map(a => `<a href="${a.slug}.html"><b>${esc(a.h1)}</b><span>${esc(a.desc)}</span></a>`).join('')}</div>`).join('\n')}
-<h2 id="reference">Odds tables</h2>
-<p class="small">Every number is calculated, not copied: exact odds for blackjack and the table games, and simulation for poker.</p>
-<div class="hub">
-<a href="house-edge-of-every-casino-bet.html"><b>House edge of every bet</b><span>Every bet in the casino in one table, from 0% to over 20%.</span></a>
-<a href="side-bets/index.html"><b>Side bets, exposed</b><span>Lucky Ladies, 21+3, the Fire Bet, Dragon Bonus and more, ranked by what they really cost.</span></a>
-<a href="blackjack/index.html"><b>Blackjack, every hand</b><span>Basic strategy chart with a page for all 330 hand and upcard combinations.</span></a>
-<a href="craps/index.html"><b>Craps bets</b><span>All ${CRAPS.length} bets ranked from best to worst.</span></a>
-<a href="roulette/index.html"><b>Roulette bets</b><span>Every bet, its payout, and why the wheel matters more.</span></a>
-<a href="threecard/index.html"><b>Three Card Poker</b><span>Hand odds, the Q-6-4 play-or-fold line, and every Pair Plus pay table.</span></a>
-<a href="videopoker/index.html"><b>Video poker</b><span>Jacks or Better pay tables, the strategy list, and every hold worked out exactly.</span></a>
-<a href="baccarat/index.html"><b>Baccarat</b><span>Exact 8-deck odds for Banker, Player and Tie, plus the third-card rules chart.</span></a>
-<a href="holdem/index.html"><b>Hold'em starting hands</b><span>All 169 starting hands with their odds.</span></a>
-</div>`,
+    body: require('./hub.js').body(ARTICLES, esc, textOnly),
   });
 }
 
@@ -645,5 +637,6 @@ const sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.si
   [SITE + '/'].concat(urls).map(u => `  <url><loc>${u}</loc>${NEXT_LASTMOD[u] ? `<lastmod>${NEXT_LASTMOD[u][1]}</lastmod>` : ''}</url>`).join('\n') + '\n</urlset>\n';
 fs.writeFileSync(LASTMOD_FILE, JSON.stringify(NEXT_LASTMOD, null, 0).replace(/\],"/g, '],\n"') + '\n');
 fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sm);
+fs.writeFileSync(path.join(OUT, 'search.json'), JSON.stringify(SEARCH));
 fs.writeFileSync(path.join(ROOT, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
 console.log(`Wrote ${urls.length} pages to playbook/ and sitemap.xml (${SITE}).`);

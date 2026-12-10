@@ -238,20 +238,22 @@
 
   // ---------- stats ----------
   var statsTab = 'all';
-  function statsHtml() {
+  function statsHtml(pageMode) {
     var s = C.stats(), tabs = [['all', 'Overview']].concat(GAMES.map(function (g) { return [g.id, g.name]; })).concat(root.Counting ? [['count', 'Counting trainer']] : []).concat([['fair', 'Fairness check']]);
-    var h = '<h2>Your stats</h2><div class="tabs">' + tabs.map(function (t) { return '<button class="tab' + (t[0] === statsTab ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
+    var h = (pageMode ? '' : '<h2>Your stats</h2>') + '<div class="tabs" role="tablist">' + tabs.map(function (t) { return '<button class="tab' + (t[0] === statsTab ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
     if (statsTab === 'fair') return h + fairnessHtml();
     if (statsTab === 'count') return h + Counting.statsHtml();
     if (statsTab === 'all') {
       var tot = { teach: agg('teach'), casino: agg('casino') };
-      h += '<div class="stat-grid">' + tile('Bankroll', money(C.wallet.balance + C.wallet.atTable)) + tile('Coach on net', money(tot.teach.net, { plus: true })) + tile('Coach off net', money(tot.casino.net, { plus: true })) + tile('Bankroll resets', String(s.resets || 0)) + '</div>';
+      if (!pageMode) h += '<div class="stat-grid">' + tile('Bankroll', money(C.wallet.balance + C.wallet.atTable)) + tile('Coach on net', money(tot.teach.net, { plus: true })) + tile('Coach off net', money(tot.casino.net, { plus: true })) + tile('Bankroll resets', String(s.resets || 0)) + '</div>';
       h += netByGame() + costTable();
       h += '<h3>Bankroll over time</h3>' + chart(s.log);
-      h += '<h3>Ready for the casino?</h3>' + readinessStrip().replace('ready-strip', 'ready-strip light') +
+      if (pageMode) h += slipsHtml();
+      h += '<h3>Ready for the casino?</h3>' + (pageMode ? readyGrid(GAMES.map(function (x) { return readiness(x.id); })) : readinessStrip()) +
         '<p class="legend">Readiness counts only play with the coach off, where you get no hints. A table turns green after 100 hands played well: the right decisions in blackjack, Hold\'em, Three Card Poker and video poker, and low-edge bets in craps, roulette and baccarat. Winning more than half your hands isn\'t the test, because in house games even perfect play usually wins a bit less than half. Hands won counts hands that didn\'t push.</p>';
     } else {
       var g = GAMES.filter(function (x) { return x.id === statsTab; })[0];
+      if (pageMode) h += gameSummary(statsTab, g);
       h += '<table class="stat-table"><thead><tr><th></th><th>Coach on</th><th>Coach off</th></tr></thead><tbody>' + rows(statsTab, g).join('') + '</tbody></table>';
       var gl = s.log.filter(function (p) { return p.g === statsTab; });
       if (gl.length > 1) h += '<h3>Results in this game, round by round</h3>' + chart(cumulative(gl), true);
@@ -443,21 +445,63 @@
     svg.addEventListener('mousemove', move); svg.addEventListener('touchmove', move, { passive: true });
     svg.addEventListener('mouseleave', function () { tip.hidden = true; cross.setAttribute('x1', -10); cross.setAttribute('x2', -10); dot.setAttribute('cx', -10); });
   }
+  // ---------- the stats screen ----------
+  // Its own screen (#stats) in the red velvet of the players lounge. Leaving a table for it and coming
+  // straight back keeps the table's session going (see the router in core.js).
+  var statsFrom = null;
+  var GUIDE = { blackjack: 'blackjack-basic-strategy', craps: 'craps-strategy-best-bets', roulette: 'roulette-odds-and-strategy', holdem: 'texas-holdem-strategy-for-beginners', threecard: 'three-card-poker-strategy', baccarat: 'baccarat-strategy', videopoker: 'how-to-play-video-poker' };
+  function gameSummary(id, g) {
+    var t = (C.stats().games[id] || {}).teach || {}, k = (C.stats().games[id] || {}).casino || {}, r = readiness(id);
+    var net = C.round2((t.net || 0) + (k.net || 0)), dec = (t.decisions || 0) + (k.decisions || 0), right = (t.correct || 0) + (k.correct || 0);
+    var cls = net > 0 ? 'up' : net < 0 ? 'down' : '';
+    return '<div class="st-tiles">' +
+      stTile('Rounds', String((t.rounds || 0) + (k.rounds || 0))) +
+      stTile('Net', '<span class="' + cls + '">' + money(net, { plus: true }) + '</span>') +
+      (g.decisions ? stTile('Decisions right', dec ? Math.round(100 * right / dec) + '%' : '–', dec ? right + ' of ' + dec : '') : stTile('Edge on your bets', r.skillTxt.replace(/ \(need.*$/, '').replace(/ edge on your bets$/, ''))) +
+      stTile('Casino ready', r.status, Math.min(r.n, NEED) + ' of ' + NEED + ' coach-off ' + r.unit) + '</div>' +
+      '<p class="st-links"><a class="btn primary small" href="#' + id + '">Play ' + g.name + '</a> <a class="link" href="playbook/' + GUIDE[id] + '.html">Read the ' + g.name + ' guide</a></p>';
+  }
+  function stTile(label, val, sub) { return '<div class="st-tile"><span>' + label + '</span><b>' + val + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; }
+  function statsPage() {
+    var s = C.stats(), tot = { teach: agg('teach'), casino: agg('casino') }, list = GAMES.map(function (g) { return readiness(g.id); });
+    var ready = list.filter(function (r) { return r.ready; }).length, cls = function (v) { return v > 0 ? 'up' : v < 0 ? 'down' : ''; };
+    var back = statsFrom && statsFrom !== 'lobby' && statsFrom !== 'stats' ? '<a class="btn small st-back" href="#' + statsFrom + '">Back to ' + (statsFrom === 'count' ? 'the trainer' : statsFrom === 'practice' ? 'practice' : statsFrom === 'daily' ? 'Deck Dash' : GAMES.some(function (g) { return g.id === statsFrom; }) ? gameName(statsFrom) : 'where you were') + '</a>' : '<a class="btn small st-back" href="#lobby">Back to the floor</a>';
+    return '<header class="st-head"><div><span class="st-kicker">Players club</span><h1>Your stats</h1></div>' +
+      '<div class="st-bank"><span>Bankroll</span><b>' + money(C.wallet.balance + C.wallet.atTable) + '</b>' + back + '</div></header>' +
+      '<div class="st-tiles">' +
+        stTile('Coach on net', '<span class="' + cls(tot.teach.net) + '">' + money(C.round2(tot.teach.net), { plus: true }) + '</span>', tot.teach.rounds + ' rounds') +
+        stTile('Coach off net', '<span class="' + cls(tot.casino.net) + '">' + money(C.round2(tot.casino.net), { plus: true }) + '</span>', tot.casino.rounds + ' rounds') +
+        stTile('Tables casino ready', ready + ' of ' + GAMES.length, 'Coach-off play only') +
+        stTile('Mistakes turned into lessons', String(C.learnedCount()), C.openMistakes().length + ' left to replay') +
+        stTile('Bankroll resets', String(s.resets || 0)) + '</div>' +
+      '<div class="st-panel">' + statsHtml(true) + '</div>';
+  }
+  // Mid-round a table can't be left, so the stats open over it in a dialog instead.
+  var statsInModal = false;
+  function renderStatsPage() {
+    if (statsInModal) { if ($('modal').open) { $('modalBody').innerHTML = statsHtml(); bindStats($('modalBody')); } return; }
+    var el = $('stRoom'); if (!el) return; el.innerHTML = statsPage(); bindStats(el);
+  }
   function openStats(tab) {
     if (tab) statsTab = tab;
-    C.openModal(statsHtml());
-    bindStats();
+    var here = (location.hash || '#lobby').slice(1);
+    if (here === 'stats') { statsInModal = false; renderStatsPage(); return; }
+    if (!C.canLeaveNow()) { statsInModal = true; C.openModal(statsHtml()); bindStats($('modalBody')); return; }
+    statsInModal = false; statsFrom = here;
+    location.hash = '#stats';
   }
-  function bindStats() {
-    if ($('statsToTrainer')) $('statsToTrainer').onclick = function () { C.closeModal(); };
-    document.querySelectorAll('#modalBody [data-tab]').forEach(function (b) { b.onclick = function () { statsTab = b.dataset.tab; $('modalBody').innerHTML = statsHtml(); bindStats(); }; });
-    if ($('btnResetFair')) $('btnResetFair').onclick = function () { C.resetFair(); $('modalBody').innerHTML = statsHtml(); bindStats(); };
-    if (!$('btnResetStats')) return;
-    $('btnResetStats').onclick = function () {
+  function bindStats(el) {
+    el = el || $('stRoom');
+    el.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { statsTab = b.dataset.tab; renderStatsPage(); }; });
+    if (el.querySelector('#btnResetFair')) el.querySelector('#btnResetFair').onclick = function () { C.resetFair(); renderStatsPage(); };
+    if (el.querySelector('#statsToTrainer')) el.querySelector('#statsToTrainer').onclick = function () { if (statsInModal) C.closeModal(); };
+    if (!el.querySelector('#btnResetStats')) return;
+    el.querySelector('#btnResetStats').onclick = function () {
       if (!confirm('Erase all of your stats? This can\'t be undone.')) return;
-      C.resetStats(); $('modalBody').innerHTML = statsHtml(); bindStats(); render();
+      C.resetStats(); renderStatsPage(); render();
     };
   }
+  C.register('stats', { enter: function () { statsInModal = false; renderStatsPage(); }, leave: function () { statsFrom = null; } });
 
   // ---------- feedback ----------
   // Opens the player's own email app with the message filled in. Set FEEDBACK_EMAIL to the inbox you want.

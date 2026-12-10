@@ -498,5 +498,60 @@ ${order.map(k => `<tr><td><b>${sys[k].name}</b><br><small>${sys[k].what}</small>
     });
   }
 
+  // =====================================================================
+  // Card counting: what to do at a real table, from sitting down to the shuffle
+  // =====================================================================
+  {
+    const bj = ctx.bjEdge, bjP = p2(bj);
+    out.push({
+      slug: 'how-to-count-cards-at-a-real-table', kicker: 'Card counting', app: '#count',
+      title: 'How to Count Cards at a Real Blackjack Table: Step by Step',
+      desc: 'When to start counting (at the shuffle, mid-shoe or mid-hand), what to count, how to get the true count before each bet, and how to size your bets. A step-by-step lesson for your first real shoe.',
+      h1: 'How to count cards at a real table',
+      cta: ['Practice a full shoe', 'The trainer deals a real shoe, asks for the running count, true count and your bet, and grades you. Get it right at home before you try it at a table.', 'Open the counting trainer'],
+      related: ['how-to-count-cards-in-blackjack', 'running-count-vs-true-count', 'card-counting-index-plays'],
+      answer: `You can start counting any time, even in the middle of a hand: start your running count at 0 and count every card you see from then on. Starting right after a shuffle is best, because you see the whole shoe. Before every bet, turn the running count into a true count and bet the ramp: the minimum until the true count reaches +2, then more as it climbs.`,
+      top: L.vs([
+        { title: 'Right after a shuffle', body: '<p>Best. Start at 0 and you count every card in the shoe.</p>', cost: 'Ideal' },
+        { title: 'In the middle of a shoe', body: '<p>Fine. Start at 0. The cards you missed act like the cards behind the cut card: unknown, so they don\'t change the math.</p>', cost: 'Works', close: true },
+        { title: 'In the middle of a hand', body: '<p>Fine. Start at 0 with the cards on the table now. Count the rest as they come.</p>', cost: 'Works', close: true },
+      ]) + '<p class="small center">You never need to know the cards you missed. You only lose the information they would have given you.</p>',
+      steps: [
+        ['Pick the table before you sit', 'Look for 3:2 blackjack (never 6:5), a minimum bet of 1% or less of your bankroll, and a cut card placed about a deck or less from the end of a 6-deck shoe. The deeper the dealer deals, the more often the count gets high.'],
+        ['Start at 0 and bet the minimum', 'Sit down, buy in, and set your running count to 0. Bet one unit until the count tells you otherwise. If you start mid-shoe, the same rule applies.'],
+        ['Count every card you see', 'Your cards, the dealer\'s up card, every other player\'s cards, and the dealer\'s hole card when it\'s turned over. Ignore the burn card: you never see it. Cancel pairs to go faster: a 5 and a K together are 0.'],
+        ['Before each bet, get the true count', 'Glance at the discard tray and estimate how many decks have been played. Subtract from the decks in the shoe to get decks left. True count = running count ÷ decks left. Round down.'],
+        ['Bet the ramp', 'True count +1 or less: 1 unit. +2: 2 units. +3: 4 units. +4: 6 units. +5 or more: 8 units. Raise your bet between hands, never in the middle of one.'],
+        ['Play basic strategy, plus a few count plays', 'Take insurance only at a true count of +3 or higher. Stand on 16 against a 10 when the true count is 0 or higher. Everything else, play the chart.'],
+        ['Reset at the shuffle', 'When the dealer shuffles, go back to 0 and the minimum bet. A count never carries over to a new shoe.'],
+      ],
+      body: `<h2>A shoe, start to finish</h2>
+<p>Here's what it looks like in your head on a 6-deck shoe with a $10 unit.</p>
+<table class="odds"><thead><tr><th>Moment</th><th>Running count</th><th>Decks left</th><th>True count</th><th>Your bet</th></tr></thead><tbody>
+<tr><td>You sit down mid-shoe</td><td>0</td><td>4</td><td>0</td><td>$10</td></tr>
+<tr><td>Two rounds: lots of small cards</td><td>+7</td><td>3.5</td><td>+2</td><td>$20</td></tr>
+<tr><td>Another round: more small cards</td><td>+11</td><td>3</td><td>+3</td><td>$40</td></tr>
+<tr><td>A round full of tens and Aces</td><td>+5</td><td>2.5</td><td>+2</td><td>$20</td></tr>
+<tr><td>Small cards again</td><td>+12</td><td>2</td><td>+6</td><td>$80</td></tr>
+<tr><td>Dealer shuffles</td><td>0</td><td>6</td><td>0</td><td>$10</td></tr>
+</tbody></table>
+<p>Notice the running count of +5 at 2.5 decks left is a smaller edge than +12 at 2 decks left. That's why you always divide before you bet.</p>
+<h2>How big a bankroll you need</h2>
+<p>Off the top of the shoe you're about ${bjP} behind. Each point of true count moves about 0.5% your way, so you're ahead from about +2. With a 1-to-8 ramp, a good counter wins roughly 0.5% to 1% of everything they bet, with big swings along the way. Plan on a bankroll of at least 400 units (about $4,000 for $10 units) so a normal bad run doesn't wipe you out. Below that, keep practicing with play money.</p>
+<h2>Keeping it low-key</h2>
+<p>Counting in your head is legal, but casinos can ask you to stop playing blackjack. Count silently, don't stare at the tray, play at a normal pace, and don't jump from 1 unit to 8 in one hand: step up as the count rises. Some tables don't let new players join until the shuffle; look for a "no mid-shoe entry" sign.</p>
+<h2>Watch first, then sit</h2>
+<p>Some counters count a table while standing behind it and only sit down when the true count reaches +2. This is called back-counting. It skips the low-count hands, but many casinos don't allow mid-shoe entry, and standing behind a table counting gets noticed.</p>`,
+      rule: 'Start at 0 whenever you start. Divide by decks left before every bet. Back to 0 at the shuffle.',
+      quiz: ['You sit down in the middle of a shoe. What\'s your running count?', [['0', 'Right. You can\'t know the cards you missed, so they don\'t count. Start at 0 and count from here.'], ['Whatever the table\'s count was', 'There\'s no way to know the cards you missed. Start at 0: those cards act like the cards behind the cut card.'], ['You can\'t count until the shuffle', 'You can. Start at 0 and count every card from now on. The math still works.']], 0],
+      faq: [
+        ['Can you start counting cards in the middle of a shoe?', 'Yes. Start your running count at 0 and divide by the decks left as usual. The cards dealt before you arrived are unknown to you, the same as the cards behind the cut card, so the count stays accurate. You just see fewer cards, so you get fewer high counts.'],
+        ['Do you count the burn card?', 'No. You never see it, so it doesn\'t count. It\'s just one more unknown card, like the ones behind the cut card.'],
+        ['What if I lose the count?', 'Bet the minimum until the next shuffle, then start again at 0. Guessing a count is worse than not counting.'],
+        ['When should I raise my bet?', 'Only between hands, and only when the true count is +2 or higher. Use the ramp: 2 units at +2, 4 at +3, 6 at +4, 8 at +5 or more.'],
+      ],
+    });
+  }
+
   return out.map(a => Object.assign({ date: D, body: '' }, a, { after: a.extraBody || '' }));
 };
