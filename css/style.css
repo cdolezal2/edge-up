@@ -143,19 +143,17 @@ nav { display: flex; gap: 6px; }
 .btn.has-odds.suggested::before { content: "Best"; position: absolute; top: -9px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 800; line-height: 15px; padding: 0 6px; border-radius: 4px; background: #1f6a3a; color: #fff; }
 /* coach explanations: picture, cost, rule */
 .pic { display: grid; gap: 7px; margin: 6px 0 8px; }
-.pic-row { display: grid; grid-template-columns: minmax(80px, 30%) 1fr; gap: 10px; align-items: center; font-size: 13.5px; }
+.pic-row { display: grid; grid-template-columns: minmax(72px, 26%) 1fr; gap: 10px; align-items: center; font-size: 13.5px; }
 .pic-row .nm { font-weight: 700; line-height: 1.2; }
 .pic-row.best .nm::after { content: "Best"; margin-left: 6px; font-size: 10.5px; font-weight: 800; background: var(--gold); color: #20180a; border-radius: 4px; padding: 0 5px; vertical-align: 1px; white-space: nowrap; }
 .pic-bar { display: flex; gap: 2px; height: 24px; border-radius: 6px; overflow: hidden; }
 .pic-bar.one { background: #e9e3d3; position: relative; }
 .pic-bar .pv { position: absolute; top: 0; line-height: 24px; font-size: 12px; font-weight: 700; color: #fff; white-space: nowrap; }
 .pic-bar .pv.out { color: #1b1b1b; } .coach .pic-bar .pv.out { color: #f3efe2; }
+.pic-bar span.thin { min-width: 30px; font-size: 11px; letter-spacing: -.2px; }
 .pic-bar span { display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; white-space: nowrap; color: #fff; font-size: 12px; font-weight: 700; }
 .pic-bar.one span { justify-content: flex-start; padding-left: 8px; }
 .pic-bar .w { background: #2e9d5b; } .pic-bar .p { background: #9a9486; } .pic-bar .l { background: #c8453e; } .pic-bar .g { background: #c9a03a; color: #1b1b1b; }
-.pic-under { display: flex; gap: 10px; font-size: 11.5px; font-weight: 700; margin-top: 2px; }
-.pic-under .w { color: #1e7d44; } .pic-under .p { color: #6b6355; } .pic-under .l { color: #a8322d; }
-.coach .pic-under .w { color: #7fd6a2; } .coach .pic-under .p { color: #cfc8b6; } .coach .pic-under .l { color: #f2a39d; }
 .pic-key { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: #6b6355; margin: 0 0 10px; }
 .pic-key i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
 .pic-key i.w { background: #2e9d5b; } .pic-key i.p { background: #9a9486; } .pic-key i.l { background: #c8453e; }

@@ -364,17 +364,10 @@
         bar = '<div class="pic-bar one"><span class="' + (r.cls || 'w') + '" style="flex:0 0 ' + f + '%"></span><b class="pv' + (out ? ' out' : '') + '" style="left:' + (out ? 'calc(' + f + '% + 6px)' : '8px') + '">' + (r.text || '') + '</b></div>';
       }
       else if (r.half) bar = '<div class="pic-bar"><span class="p" style="flex:1">' + r.half + '</span></div>';
-      else {
-        // a number goes inside its segment only when the segment is wide enough on a phone; the rest go just under the bar
-        var segs = [['w', r.w, 'win'], ['p', r.p, 'push'], ['l', r.l, 'lose']], under = [];
-        bar = '<div class="pic-bar">' + segs.map(function (x) {
-          if (x[1] <= 0.004) return '';
-          var fits = x[1] >= 0.16;
-          if (!fits) under.push('<span class="' + x[0] + '">' + x[2] + ' ' + pctTxt(x[1]) + '</span>');
-          return '<span class="' + x[0] + '" style="flex:' + x[1] + '">' + (fits ? pctTxt(x[1]) : '') + '</span>';
-        }).join('') + '</div>' + (under.length ? '<div class="pic-under">' + under.join('') + '</div>' : '');
-        bar = '<div>' + bar + '</div>';
-      }
+      else bar = '<div class="pic-bar">' + [['w', r.w], ['p', r.p], ['l', r.l]].map(function (x) {
+        // every slice keeps room for its number, however thin it is
+        return x[1] > 0.004 ? '<span class="' + x[0] + (x[1] < 0.16 ? ' thin' : '') + '" style="flex:' + x[1] + ' 1 0">' + pctTxt(x[1]) + '</span>' : '';
+      }).join('') + '</div>';
       return '<div class="pic-row' + (r.best ? ' best' : '') + '"><span class="nm">' + r.name + '</span>' + bar + '</div>';
     }).join('') + '</div>';
     if (key === 'wpl') html += '<div class="pic-key"><span><i class="w"></i>Win</span><span><i class="p"></i>Push</span><span><i class="l"></i>Lose</span></div>';
