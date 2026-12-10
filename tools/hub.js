@@ -18,9 +18,10 @@ const TOPICS = [
   ['Three Card Poker', 'threecard', 'Three Card', ['threecard/index.html', 'Three Card Poker odds', 'Hand odds, Q-6-4 and every Pair Plus pay table.']],
   ['Side bets', 'sidebets', 'Side bets', ['side-bets/index.html', 'Side bets, ranked', 'What every common side bet really costs.']],
   ['Best bets', 'bestbets', 'Best bets', null],
+  ['Money and time', 'money', 'Money and time', null],
 ];
 
-const POPULAR = ['Hit or stand on 16?', 'Should I take insurance?', 'Can I start counting mid-shoe?', 'Best bet in craps', 'Is the Martingale worth it?', 'Hold a low pair or high cards?'];
+const POPULAR = ['Hit or stand on 16?', 'Should I take insurance?', 'Can I start counting mid-shoe?', 'Best bet in craps', 'Is the Martingale worth it?', 'Hold a low pair or high cards?', 'How long will $200 last?'];
 
 function firstSentence(html, textOnly) {
   const t = textOnly(html || '');

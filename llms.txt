@@ -15,6 +15,9 @@ Blackjack numbers assume 6 decks, blackjack pays 3:2, dealer hits soft 17, doubl
 - [Blackjack basic strategy](https://edge-up.com/playbook/blackjack-basic-strategy.html): Basic strategy is the best play for every hand, worked out by computer. It cuts the house edge to about 0.67%. The core: stand on 12 to 16 against a dealer 2 to 6, hit them against 7 to Ace, double 10 and 11 when you're ahead, and always split Aces and 8s.
 - [Should you take insurance in blackjack?](https://edge-up.com/playbook/blackjack-insurance.html): No, unless you count cards and the true count is +3 or higher. Insurance pays 2 to 1 on a bet that wins about 31% of the time, so it costs about 7.40%. Even money is the same bet.
 - [Should you hit or stand on 16?](https://edge-up.com/playbook/should-you-hit-or-stand-on-16.html): Look at the dealer's card. Stand against 2 to 6. Hit against 7, 8, 9, 10 or Ace. If the table offers surrender, surrender against 9, 10 and Ace instead.
+- [What are the odds of winning a hand of blackjack?](https://edge-up.com/playbook/blackjack-odds-of-winning.html): With basic strategy you win 43.4% of rounds, push 8.5% and lose 48.1%. You lose more often than you win, but blackjacks pay 3 to 2 and doubles win twice, so the house keeps only 0.67% of what you bet.
+- [How often does the dealer bust with each up card?](https://edge-up.com/playbook/dealer-bust-odds-by-upcard.html): A dealer showing a 6 busts 43.9% of the time when they hit soft 17 (42.3% if they stand). A 5 busts 41.8%. With a 7 to Ace showing, they bust only 20.1% to 26.2%. That's the whole reason you stand on stiff hands against 2 to 6.
+- [What are the odds of losing 5, 7 or 10 blackjack hands in a row?](https://edge-up.com/playbook/blackjack-losing-streaks.html): From any hand, losing the next 5 in a row is 1 in 25, 7 is 1 in 91 and 10 is 1 in 625. Over a whole session it's far more likely: in a 4-hour session you have a 74.6% chance of losing 7 straight at some point.
 - [Blackjack strategy chart](https://edge-up.com/playbook/blackjack/): Printable chart, with a page for all 330 hands.
 
 ## Card counting
@@ -33,6 +36,7 @@ Blackjack numbers assume 6 decks, blackjack pays 3:2, dealer hits soft 17, doubl
 ## Video poker
 - [How to play video poker (Jacks or Better)](https://edge-up.com/playbook/how-to-play-video-poker.html): Find a 9/6 Jacks or Better machine, bet max coins, and hold cards by a strategy list. Keep any paying hand, go for a royal flush when you have four to it, and keep a low pair over high cards.
 - [Low pair or high cards? The exact answer](https://edge-up.com/playbook/video-poker-low-pair-or-high-cards.html): Hold the low pair. A pair of 2s to 10s pays back more than two or three high cards and more than four to an open-ended straight. It only loses to 4 to a flush, 3 to a royal flush, and better.
+- [How often does a royal flush hit in video poker?](https://edge-up.com/playbook/how-often-does-a-royal-flush-hit.html): About 1 in 40,391 hands with perfect play on 9/6 Jacks or Better, roughly 67 hours at 600 hands an hour. Half of players go more than 27,996 hands between royals, and 13.8% go 80,000 hands without one.
 - [Video poker odds](https://edge-up.com/playbook/videopoker/): Pay tables, the strategy list and every hold.
 
 ## Craps
@@ -58,6 +62,7 @@ Blackjack numbers assume 6 decks, blackjack pays 3:2, dealer hits soft 17, doubl
 - [Three Card Poker strategy](https://edge-up.com/playbook/three-card-poker-strategy.html): Play queen-6-4 or better. Fold anything lower. Always play a pair or better, and any king-high or ace-high hand.
 - [How to play Three Card Poker](https://edge-up.com/playbook/how-to-play-three-card-poker.html): Bet the ante, look at your three cards, then play (put out a second bet equal to the ante) or fold. Play queen-6-4 or better. Pair Plus is a separate bet that pays on your own hand.
 - [Is Pair Plus a good bet?](https://edge-up.com/playbook/is-pair-plus-a-good-bet.html): Only where a flush pays 4 to 1. With that full pay table Pair Plus costs 2.32%, a bit less than the ante. Where a flush pays 3 to 1, it costs 7.28%.
+- [How often does the dealer qualify in Three Card Poker?](https://edge-up.com/playbook/three-card-poker-dealer-qualify.html): 69.59% of the time, exactly 15,380 of the 22,100 possible dealer hands. The dealer needs queen high or better. The other 30.4%, about 3 hands in 10, they don't qualify: your Ante wins 1 to 1 and your Play bet comes back as a push.
 - [Three Card Poker odds](https://edge-up.com/playbook/threecard/): Hand odds, Q-6-4 and every Pair Plus pay table.
 
 ## Side bets
@@ -67,6 +72,10 @@ Blackjack numbers assume 6 decks, blackjack pays 3:2, dealer hits soft 17, doubl
 ## Best bets
 - [The best and worst bets in the casino](https://edge-up.com/playbook/best-and-worst-casino-bets.html): Best: the craps odds bet (0%), blackjack with basic strategy, baccarat Banker and the craps pass line. Worst: big-payout side bets, the baccarat Tie and the center of the craps table.
 
+## Money and time
+- [How long will $200 last at the casino?](https://edge-up.com/playbook/how-long-will-your-money-last-at-the-casino.html): At $10 a bet, $200 lasts a typical player about 7.6 hours at blackjack, 9.0 hours at baccarat (Banker) and 6.5 hours at roulette. On the pass line in craps, most players still have money after 12 hours. At $25 a bet it's closer to 1 to 2 hours anywhere.
+- [What are the chances of leaving the casino a winner?](https://edge-up.com/playbook/chance-of-leaving-the-casino-a-winner.html): After 1 hour of $10 blackjack, about 47.2% of players are ahead. After 4 hours it's 44.1%. At roulette it drops from 31.0% to 22.6%. The longer you play, the more the house edge shows.
+
 ## Optional
 - [The Playbook](https://edge-up.com/playbook/): every guide and odds table, with search
-- [Sitemap](https://edge-up.com/sitemap.xml): all 608 pages, including a page for every blackjack hand against every dealer card
+- [Sitemap](https://edge-up.com/sitemap.xml): all 615 pages, including a page for every blackjack hand against every dealer card
