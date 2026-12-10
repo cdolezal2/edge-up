@@ -358,7 +358,7 @@
     h += '<p class="cr-line ' + (ok ? 'ok' : 'miss') + '">' + signed(tcq.rc) + ' ÷ ' + tcq.decks + ' = ' + (tcq.rc / tcq.decks).toFixed(2) + ', a true count of <b>' + signed(t) + '</b>. ' + (ok ? 'Right.' : 'You had ' + signed(tcq.ans) + '.') + '</p>';
     var choices = (tcq.half ? [1, 2, 3, 4, 5, 6, 7, 8] : [1, 2, 4, 6, 8]);
     if (tcq.step === 2) return h + '<h3>' + (tcq.leave ? 'Bet or leave?' : 'How many units do you bet?') + '</h3><div class="cr-units">' + (tcq.leave ? '<button class="btn" data-units="0">Leave</button>' : '') + choices.map(function (u) { return '<button class="btn" data-units="' + u + '">' + u + '</button>'; }).join('') + '</div>' + rampTable(t, tcq.half, tcq.leave) + '</div>';
-    var want = wantBet(t), okU = tcq.picked === want, edge = edgeAt(t, 0.0079);
+    var want = wantBet(t), okU = tcq.picked === want, edge = edgeAt(t, 0.0067);
     var wantTxt = want === 0 ? 'Leave the table.' : want + ' unit' + (want > 1 ? 's' : '') + '.';
     var pickTxt = tcq.picked === 0 ? 'leave' : tcq.picked;
     return h + '<p class="cr-line ' + (okU ? 'ok' : 'miss') + '"><b>' + wantTxt + '</b> ' + (okU ? 'Right.' : 'You picked ' + pickTxt + '.') + '</p>' + rampTable(t, tcq.half, tcq.leave) +

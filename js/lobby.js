@@ -12,7 +12,7 @@
     { id: 'baccarat', name: 'Baccarat', blurb: 'Bet on Player, Banker or Tie, then the cards play themselves. The bet you pick is the whole game.', edge: function () { return 'House edge 1.06% on Banker'; }, skill: 'Bet choice', decisions: false },
     { id: 'videopoker', name: 'Video Poker', isNew: true, blurb: 'Jacks or Better: five cards, one draw. Hold the right cards on the right machine and the house edge drops under half a percent.', edge: function () { return 'House edge 0.46% on a 9/6 machine with perfect play'; }, skill: 'Every hand', decisions: true },
   ];
-  function bjEdge() { try { return -new BJ.Engine(Object.assign({ h17: true, das: true, surrender: false, decks: 6 }, C.load('bjrules', {}))).gameEV(); } catch (e) { return 0.0069; } }
+  function bjEdge() { try { return -new BJ.Engine(Object.assign({ h17: true, das: true, surrender: false, decks: 6 }, C.load('bjrules', {}))).gameEV(); } catch (e) { return 0.0067; } }
 
   // ---------- emblems ----------
   // Small hand-drawn SVG marks, one per table. Colors come from the casino palette in games.css.

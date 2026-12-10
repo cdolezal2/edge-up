@@ -12,7 +12,7 @@ Blackjack numbers assume 6 decks, blackjack pays 3:2, dealer hits soft 17, doubl
 - [House edge of every bet](https://edge-up.com/playbook/house-edge-of-every-casino-bet.html): Every bet in the casino in one table, cheapest first.
 
 ## Blackjack
-- [Blackjack basic strategy](https://edge-up.com/playbook/blackjack-basic-strategy.html): Basic strategy is the best play for every hand, worked out by computer. It cuts the house edge to about 0.79%. The core: stand on 12 to 16 against a dealer 2 to 6, hit them against 7 to Ace, double 10 and 11 when you're ahead, and always split Aces and 8s.
+- [Blackjack basic strategy](https://edge-up.com/playbook/blackjack-basic-strategy.html): Basic strategy is the best play for every hand, worked out by computer. It cuts the house edge to about 0.67%. The core: stand on 12 to 16 against a dealer 2 to 6, hit them against 7 to Ace, double 10 and 11 when you're ahead, and always split Aces and 8s.
 - [Should you take insurance in blackjack?](https://edge-up.com/playbook/blackjack-insurance.html): No, unless you count cards and the true count is +3 or higher. Insurance pays 2 to 1 on a bet that wins about 31% of the time, so it costs about 7.40%. Even money is the same bet.
 - [Should you hit or stand on 16?](https://edge-up.com/playbook/should-you-hit-or-stand-on-16.html): Look at the dealer's card. Stand against 2 to 6. Hit against 7, 8, 9, 10 or Ace. If the table offers surrender, surrender against 9, 10 and Ace instead.
 - [Blackjack strategy chart](https://edge-up.com/playbook/blackjack/): Printable chart, with a page for all 330 hands.

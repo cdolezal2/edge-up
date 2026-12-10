@@ -266,24 +266,36 @@
   };
 
   // Player edge for the whole game (all starting hands), counting blackjacks.
+  // Expected value of one round with perfect basic strategy (composition-dependent), off the top of a
+  // fresh shoe. The dealer's up card and your two cards come out of the shoe in order, and each hand is
+  // played knowing those three cards are gone, so a 1-deck game and a 6-deck game come out differently.
+  // Splits aren't re-split, which costs a few hundredths of a percent against casinos that allow it.
   Engine.prototype.gameEV = function () {
-    var total = 0;
+    if (this._gameEV !== undefined) return this._gameEV;
+    var rules = this.rules, base = this.removed, total = 0;
+    if (!rules.decks) { // infinite deck: the shoe never changes
+      for (var u0 = 1; u0 <= 10; u0++) for (var a0 = 1; a0 <= 10; a0++) for (var b0 = 1; b0 <= 10; b0++) total += this.P[u0] * this.P[a0] * this.P[b0] * roundEV(this, u0, a0, b0);
+      return (this._gameEV = total);
+    }
     for (var up = 1; up <= 10; up++) {
-      var pDbj = up === 1 ? this.P[10] : up === 10 ? this.P[1] : 0;
-      for (var c1 = 1; c1 <= 10; c1++) for (var c2 = 1; c2 <= 10; c2++) {
-        var pr = this.P[up] * this.P[c1] * this.P[c2];
-        var pbj = (c1 === 1 && c2 === 10) || (c1 === 10 && c2 === 1);
-        var ev;
-        if (pbj) ev = pDbj * 0 + (1 - pDbj) * this.rules.bjPays;
-        else {
-          var st = { hard: c1 + c2, ace: c1 === 1 || c2 === 1, pairRank: c1 === c2 ? c1 : null, twoCards: true };
-          ev = pDbj * -1 + (1 - pDbj) * this.analyze(st, up).best.ev;
+      var P1 = new Engine(rules, base.concat([up])).P;
+      for (var c1 = 1; c1 <= 10; c1++) {
+        var P2 = new Engine(rules, base.concat([up, c1])).P;
+        for (var c2 = c1; c2 <= 10; c2++) {
+          var pr = this.P[up] * P1[c1] * P2[c2] * (c1 === c2 ? 1 : 2); // either order of the two cards
+          if (!pr) continue;
+          total += pr * roundEV(new Engine(rules, base.concat([up, c1, c2])), up, c1, c2);
         }
-        total += pr * ev;
       }
     }
-    return total;
+    return (this._gameEV = total);
   };
+  function roundEV(e, up, c1, c2) {
+    var pDbj = up === 1 ? e.P[10] : up === 10 ? e.P[1] : 0;
+    if ((c1 === 1 && c2 === 10) || (c1 === 10 && c2 === 1)) return (1 - pDbj) * e.rules.bjPays;
+    var st = { hard: c1 + c2, ace: c1 === 1 || c2 === 1, pairRank: c1 === c2 ? c1 : null, twoCards: true };
+    return -pDbj + (1 - pDbj) * e.analyze(st, up).best.ev;
+  }
 
   var api = { Engine: Engine, shoeProbs: shoeProbs, eff: eff, isSoft: isSoft, DEFAULT_RULES: DEFAULT_RULES };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
