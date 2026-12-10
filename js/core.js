@@ -272,9 +272,6 @@
       Object.keys(j.data).forEach(function (k) { if (k.indexOf('cc.') === 0) localStorage.setItem(k, j.data[k]); });
     });
   }
-  // Ask the browser not to evict our saved history when space runs low.
-  if (navigator.storage && navigator.storage.persist) { try { navigator.storage.persist(); } catch (e) { /* not supported */ } }
-
   // ---------- chips on the table ----------
   var DENOMS = [500, 100, 25, 5, 1];
   function chipClassFor(v) { return v >= 500 ? 'c500' : v >= 100 ? 'c100' : v >= 25 ? 'c25' : v >= 5 ? 'c5' : 'c1'; }
