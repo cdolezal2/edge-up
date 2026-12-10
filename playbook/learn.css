@@ -216,3 +216,9 @@ td.good { color: #1e7d44; font-weight: 700; } td.bad { color: #a8322d; font-weig
   .pb-pop::-webkit-scrollbar { display: none; }
   .pb-pop button { flex: none; }
 }
+/* Hand-by-dealer-card grids (double / split values): compact, and scroll sideways if a phone is narrower still */
+.tablewrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table.odds.gain th, table.odds.gain td { padding: 8px 4px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.odds.gain th:first-child, table.odds.gain td:first-child { text-align: left; }
+table.odds.gain td.muted { color: var(--soft); }
+@media (max-width: 600px) { table.odds.gain { font-size: 13px; } table.odds.gain th, table.odds.gain td { padding: 7px 2px; } }

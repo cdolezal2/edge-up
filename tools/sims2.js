@@ -148,5 +148,5 @@ function all() {
   const bank = gs.map((g, i) => ({ g, s10: sessions(g, 200, g.id === 'videopoker' ? 1.25 : 10, 7001 + i, 20000), s25: sessions(g, 200, g.id === 'videopoker' ? 5 : 25, 9001 + i, 20000), s5: sessions(g, 200, g.id === 'videopoker' ? 1.25 : 5, 8001 + i, 20000) }));
   return { bj, bjS17: bjRound(Object.assign({}, rules, { h17: false })), dealer: dealerTable(), streaks: streaks(bj), games: gs, bank, royal: royal(), tc: threeCard() };
 }
-module.exports = { all };
+module.exports = { all, bjRound, games, rng, sampler };
 if (require.main === module) { const t = Date.now(); const a = all(); console.log(JSON.stringify(a, (k, v) => typeof v === 'number' ? +v.toPrecision(5) : k === 'outs' ? undefined : v, 1).slice(0, 6000)); console.log(Date.now() - t, 'ms'); }

@@ -578,6 +578,7 @@ function makeArticles(EXTRA) {
     bac: { B: EXTRA.bac.B, P: EXTRA.bac.P, tie8: EXTRA.bac.tie8 },
   }));
   const batch2 = require('./articles-batch2.js')(Object.assign({}, base, { S: require('./sims2.js').all(), bj65: -new BJ.Engine(Object.assign({}, US, { bjPays: 1.2 })).gameEV() }));
+  const batch3 = require('./articles-batch3.js')(Object.assign({}, base, { T: require('./sims3.js').all() }));
   const parts = require('./articles-lesson.js')(base);
   const old = require('./articles.js')(base).map(a => {
     const x = parts[a.slug]; if (!x) return a;
@@ -586,7 +587,7 @@ function makeArticles(EXTRA) {
     (x.drop || []).forEach(re => { body = body.replace(re, x.dropTo || ''); });
     return Object.assign({}, a, x, { body });
   });
-  return old.concat(fresh, batch2);
+  return old.concat(fresh, batch2, batch3);
 }
 const HUB_BY_KICKER = { Blackjack: ['Blackjack', 'blackjack/index.html'], Craps: ['Craps', 'craps/index.html'], Roulette: ['Roulette', 'roulette/index.html'], Baccarat: ['Baccarat', 'baccarat/index.html'], 'Three Card Poker': ['Three Card Poker', 'threecard/index.html'], 'Video poker': ['Video poker', 'videopoker/index.html'], "Texas Hold'em": ["Texas Hold'em", 'holdem/index.html'], 'Side bets': ['Side bets', 'side-bets/index.html'] };
 function articlePages() {
