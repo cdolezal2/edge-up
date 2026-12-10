@@ -222,3 +222,9 @@ table.odds.gain th, table.odds.gain td { padding: 8px 4px; text-align: center; w
 table.odds.gain th:first-child, table.odds.gain td:first-child { text-align: left; }
 table.odds.gain td.muted { color: var(--soft); }
 @media (max-width: 600px) { table.odds.gain { font-size: 13px; } table.odds.gain th, table.odds.gain td { padding: 7px 2px; } }
+/* Worked video poker hands: held cards solid, discards faded */
+.vph { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.vph span { display: inline-block; min-width: 2.1em; padding: 3px 4px; border: 1px solid var(--line); border-radius: 5px; background: #fff; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vph span.r { color: #b3261e; }
+.vph span.x { opacity: .35; font-weight: 400; }
+table.odds.vpx td { vertical-align: middle; }
