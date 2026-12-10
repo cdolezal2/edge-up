@@ -253,6 +253,56 @@
     $('coachWhy').onclick = function () { C.openModal(X.whyMove(ctx, best)); };
   }
 
+  // ---------- practice one spot (links from the Playbook: ?spot=hard-16-vs-10, soft-18, pair-8s-vs-a) ----------
+  // Every deal gives you that hand against that dealer card (or a random one), until you press Stop.
+  var spot = null;
+  function parseSpot(q) {
+    var m = /^(hard|soft|pair)-(\d+|a)s?(?:-vs-(\d+|a))?$/.exec(String(q || '').toLowerCase());
+    if (!m) return null;
+    var n = m[2] === 'a' ? 1 : +m[2], up = m[3] ? (m[3] === 'a' ? 1 : +m[3]) : 0;
+    if (m[1] === 'hard' && (n < 5 || n > 20) || m[1] === 'soft' && (n < 13 || n > 20) || m[1] === 'pair' && (n < 1 || n > 10) || up > 10) return null;
+    return { kind: m[1], n: n, up: up };
+  }
+  function spotName(sp) {
+    var h = sp.kind === 'pair' ? 'a pair of ' + (sp.n === 1 ? 'Aces' : sp.n === 10 ? 'tens' : sp.n + 's') : sp.kind + ' ' + sp.n;
+    return h + (sp.up ? ' against ' + (sp.up === 1 ? 'an Ace' : sp.up === 8 ? 'an 8' : 'a ' + sp.up) : ' against any dealer card');
+  }
+  function rankOf(v) { return v === 1 ? 'A' : v === 10 ? ['10', 'J', 'Q', 'K'][C.randInt(4)] : String(v); }
+  function randV() { var v = 1 + C.randInt(13); return v > 10 ? 10 : v; }
+  function spotCards(sp) {
+    if (sp.kind === 'pair') return [sp.n, sp.n];
+    if (sp.kind === 'soft') return [1, sp.n - 11];
+    var opts = [];
+    for (var a = 2; a <= 10; a++) { var b = sp.n - a; if (b >= 2 && b <= 10 && b !== a) opts.push([a, b]); }
+    return opts.length ? opts[C.randInt(opts.length)] : [sp.n / 2, sp.n / 2];
+  }
+  function card(v) { var su = SUITS[C.randInt(4)]; return { r: rankOf(v), s: su.s, color: su.c, v: v }; }
+  function stackSpot() {
+    // Deal order: seats left to right, dealer, repeat. draw() takes from the end of the shoe.
+    var me = spotCards(spot), up = spot.up || randV(), hole = randV(), seq = [];
+    if (up === 1 && hole === 10) hole = 9; if (up === 10 && hole === 1) hole = 2; // keep the hand playable: no dealer blackjack
+    [0, 1].forEach(function (r) {
+      seats.forEach(function (s) { seq.push(s.you ? me[r] : randV()); });
+      seq.push(r === 0 ? up : hole);
+    });
+    seq.reverse().forEach(function (v) { shoe.push(card(v)); });
+  }
+  function renderSpot() {
+    var el = C.$('bjSpot'); if (!el) return;
+    el.hidden = !spot;
+    if (spot) el.innerHTML = '<span>Practicing <b>' + spotName(spot) + '</b>. Every deal is this hand.</span><button class="link" id="bjSpotStop">Stop</button>';
+  }
+  function readSpot() {
+    var q = new URLSearchParams(location.search).get('spot');
+    if (!q) return;
+    spot = parseSpot(q);
+    history.replaceState(null, '', location.pathname + location.hash); // a reload goes back to normal play
+    renderSpot();
+  }
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.id === 'bjSpotStop') { spot = null; renderSpot(); C.toast('Back to normal dealing.', '', 1600); }
+  });
+
   // ---------- round flow ----------
   var DEAL_GAP = 300, roundWager = 0;
   async function deal() {
@@ -271,6 +321,7 @@
       else checkRamp(betTc);
     }
     buildSeats();
+    if (spot) { if (shoe.length < 60) newShoe(); stackSpot(); }
     wallet.take(bet); roundWager = bet;
     seats.forEach(function (s) { s.hands = [{ cards: [], bet: s.you ? bet : 25 }]; s.active = 0; });
     dealer = { cards: [], hidden: true };
@@ -606,7 +657,7 @@
 
   buildSeats(); newShoe();
   C.register('blackjack', {
-    enter: function () { visible = true; render(); C.firstVisitGuide('blackjack'); },
+    enter: function () { visible = true; readSpot(); render(); if (!spot) C.firstVisitGuide('blackjack'); },
     leave: function () { visible = false; },
     fresh: function () { if (phase !== 'bet') return; seats.forEach(function (s) { s.hands = []; }); dealer = { cards: [], hidden: true }; bet = 0; },
     canLeave: function () { return phase === 'bet'; },

@@ -232,3 +232,7 @@ table.chart td.cur { outline: 3px solid #e67e22; outline-offset: -3px; }
   .btn { padding: 10px 12px; min-width: 0; font-size: 14px; }
   .chip { width: 42px; height: 42px; }
 }
+
+/* Practicing one spot from a Playbook link */
+.spot-bar { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; margin: 6px auto 0; padding: 7px 14px; max-width: 640px; border-radius: 999px; background: #f1d17a; color: #2b1f07; font-size: 14px; }
+.spot-bar .link { color: #2b1f07; font-weight: 700; text-decoration: underline; }

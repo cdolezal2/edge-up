@@ -20,12 +20,17 @@ const SITE = (process.env.SITE_URL || 'https://edge-up.com').replace(/\/$/, '');
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'playbook');
 const urls = [];
+const L = require('./lesson.js');
+const LASTMOD_FILE = path.join(__dirname, 'lastmod.json');
+const LASTMOD = fs.existsSync(LASTMOD_FILE) ? JSON.parse(fs.readFileSync(LASTMOD_FILE, 'utf8')) : {};
+const NEXT_LASTMOD = {};
+const TODAY = process.env.BUILD_DATE || new Date().toISOString().slice(0, 10);
 
 // ---------- page template ----------
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function textOnly(s) { return String(s).replace(/<[^>]+>/g, ''); }
 const OG_BY_DIR = { blackjack: 'blackjack', craps: 'craps', roulette: 'roulette', holdem: 'holdem', 'side-bets': 'sidebets', threecard: 'threecard', baccarat: 'baccarat', videopoker: 'videopoker' };
-const OG_BY_KICKER = { 'Start here': 'site', 'Card counting': 'counting', 'Best bets': 'playbook', Blackjack: 'blackjack', 'Side bets': 'sidebets', Craps: 'craps', Baccarat: 'baccarat', 'Three Card Poker': 'threecard', Roulette: 'roulette' };
+const OG_BY_KICKER = { "Texas Hold'em": 'holdem', 'Video poker': 'videopoker', 'Start here': 'site', 'Card counting': 'counting', 'Best bets': 'playbook', Blackjack: 'blackjack', 'Side bets': 'sidebets', Craps: 'craps', Baccarat: 'baccarat', 'Three Card Poker': 'threecard', Roulette: 'roulette' };
 function ogKey(o) { const dir = o.path.split('/')[0]; return OG_BY_DIR[dir] || OG_BY_KICKER[o.kicker] || 'playbook'; }
 function page(o) {
   const url = (SITE + '/playbook/' + o.path).replace(/index\.html$/, '');
@@ -33,10 +38,11 @@ function page(o) {
   const depth = o.path.split('/').length - 1;
   const up = '../'.repeat(depth);
   const crumbs = [['Playbook', up + 'index.html']].concat(o.crumbs || []);
-  const faq = o.faq && o.faq.length ? '<script type="application/ld+json">' + JSON.stringify({
-    '@context': 'https://schema.org', '@type': 'FAQPage',
-    mainEntity: o.faq.map(q => ({ '@type': 'Question', name: q[0], acceptedAnswer: { '@type': 'Answer', text: textOnly(q[1]) } })),
-  }) + '</script>' : '';
+  // Breadcrumbs for search results. FAQ markup is gone: Google stopped showing FAQ results in 2026.
+  const trail = crumbs.map(c => [c[0], new URL(c[1], url.endsWith('/') ? url : url.replace(/[^/]*$/, '')).href.replace(/index\.html$/, '')]);
+  const ld = [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: trail.concat(o.noCrumbs ? [] : [[textOnly(o.crumbName || o.h1), url]]).map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c[0], item: c[1] })) }];
+  if (o.article) ld.push({ '@context': 'https://schema.org', '@type': 'Article', headline: textOnly(o.h1), description: o.desc, image: `${SITE}/img/og/${ogKey(o)}.jpg`, author: { '@type': 'Organization', name: 'Edge Up', url: SITE + '/' }, publisher: { '@type': 'Organization', name: 'Edge Up', logo: { '@type': 'ImageObject', url: SITE + '/img/icons/icon-512.png' } }, datePublished: o.date, dateModified: '__MODIFIED__', mainEntityOfPage: url });
+  const faq = ld.map(x => '<script type="application/ld+json">' + JSON.stringify(x) + '</script>').join('\n') + '\n';
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -65,13 +71,13 @@ function page(o) {
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&display=swap">
 <link rel="stylesheet" href="${up}learn.css">
 <meta property="og:site_name" content="Edge Up">
-${faq}${o.article ? '<script type="application/ld+json">' + JSON.stringify({ '@context': 'https://schema.org', '@type': 'Article', headline: textOnly(o.h1), description: o.desc, author: { '@type': 'Organization', name: 'Edge Up' }, publisher: { '@type': 'Organization', name: 'Edge Up' }, datePublished: o.date, dateModified: o.date, mainEntityOfPage: url }) + '</script>' : ''}
+${faq}
 </head>
 <body>
 <header class="site"><a class="brand" href="${up}../index.html#lobby"><img class="brand-mark" src="${up}../icon.svg" alt="" width="26" height="26">Edge Up</a><nav class="site-nav"><a href="${up}index.html">Playbook</a><a href="${up}index.html#reference">Odds tables</a><a href="${up}../index.html#feedback">Feedback</a><a class="play" href="${up}../index.html${o.app || '#lobby'}">Play free</a></nav></header>
 <main${o.article ? ' class="prose"' : ''}>
 ${o.noCrumbs ? '' : `<nav class="crumbs">${crumbs.map(c => `<a href="${c[1]}">${esc(c[0])}</a>`).join(' <span>/</span> ')}</nav>`}
-${o.kicker ? `<p class="post-kicker">${esc(o.kicker)}</p>` : ''}<h1>${o.h1}</h1>${o.minutes ? `<p class="post-meta">${o.minutes} minute read</p>` : ''}
+${o.kicker ? `<p class="post-kicker">${esc(o.kicker)}</p>` : ''}<h1>${o.h1}</h1>${o.article ? `<p class="updated">Updated __MONTH__${o.minutes ? ` · ${o.minutes} minute read` : ''}</p>` : ''}
 ${o.body}
 <aside class="cta"><div><b>${o.ctaTitle || 'Practice it with live odds'}</b><p>${o.ctaText || 'Play with free play money. Turn the coach on to see the odds and the best move as you play.'}</p></div><a class="play big" href="${o.ctaHref || up + '../index.html' + (o.app || '#lobby')}">${o.ctaButton || 'Open the table'}</a></aside>
 </main>
@@ -80,9 +86,18 @@ ${o.body}
 </body>
 </html>
 `;
+  // One URL form everywhere: links to a folder's index.html become the folder itself, matching the canonical and sitemap.
+  let out = html.replace(/href="((?:\.\.\/)*(?:[\w-]+\/)*)index\.html(#[^"]*)?"/g, (m, dir, h) => `href="${dir || './'}${h || ''}"`);
+  if (/class="quiz"/.test(out)) out = out.replace('</main>', '</main>\n' + L.QUIZ_JS);
+  // The modified date only moves when the page's content changes.
+  const hash = require('crypto').createHash('sha1').update(out.replace(/© \d{4}/, '')).digest('hex').slice(0, 16);
+  const prev = LASTMOD[url], date = prev && prev[0] === hash ? prev[1] : TODAY;
+  NEXT_LASTMOD[url] = [hash, date];
+  const month = new Date(date + 'T12:00:00Z').toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  out = out.replace(/__MODIFIED__/g, date).replace(/__MONTH__/g, month);
   const file = path.join(OUT, o.path);
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, html);
+  fs.writeFileSync(file, out);
 }
 function pctS(x, d) { if (x > 0 && x < 0.005 && !d) return '&lt;1%'; return (x * 100).toFixed(d || 0) + '%'; }
 function cleanReason(s) { return s.replace(/<1%/g, '&lt;1%'); }
@@ -130,10 +145,6 @@ function bjPage(hand, up) {
   const ctx = bjAnalyze(hand, up, US), best = ctx.analysis.best;
   const handText = hand.kind === 'pair' ? 'a pair of ' + pairWord(hand.p) : hand.name.toLowerCase();
   const example = hand.kind === 'hard' ? ` (for example ${cardName(hand.cards[0])} and ${cardName(hand.cards[1])})` : '';
-  const rows = ctx.analysis.moves.map(m => {
-    const cells = m.id === 'surrender' ? '<td colspan="3">Get half your bet back</td>' : `<td>${pctS(m.win)}</td><td>${pctS(m.push)}</td><td>${pctS(m.lose)}</td>`;
-    return `<tr${m.id === best.id ? ' class="best"' : ''}><td>${m.label}${m.id === best.id ? ' <span class="tag">Best</span>' : ''}${m.id === 'split' ? ' <small>each hand</small>' : m.id === 'double' ? ' <small>2× bet</small>' : ''}</td>${cells}</tr>`;
-  }).join('');
   // How the answer changes with other common rules.
   const variants = [
     ['If the dealer stands on soft 17', Object.assign({}, US, { h17: false })],
@@ -146,8 +157,6 @@ function bjPage(hand, up) {
   const ruleNote = variants.length ? `<h2>When the answer changes</h2><ul>${variants.join('')}</ul>` : `<h2>Does it depend on the rules?</h2><p>No. ${best.label} is right whether the dealer hits or stands on soft 17, with or without surrender.</p>`;
   const dealerBust = ctx.engine.dealerOutcomes(up)[5];
   const others = UPS.map(u => u === up ? `<span class="cur">${u === 1 ? 'A' : u}</span>` : `<a href="${hand.slug}-vs-${upSlug(u)}.html">${u === 1 ? 'A' : u}</a>`).join('');
-  const q = `Should you ${ctx.analysis.moves.slice(0, 2).map(m => m.label.toLowerCase()).join(' or ')} with ${handText} against a dealer ${up === 1 ? 'Ace' : up}?`;
-  const ans = `${best.label}. ${textOnly(cleanReason(Explain.reason(ctx))).replace(/&lt;/g, '<')}`;
   page({
     path: `blackjack/${hand.slug}-vs-${upSlug(up)}.html`,
     title: `${hand.name} vs. Dealer ${up === 1 ? 'Ace' : up}: ${best.label} | Blackjack Strategy`,
@@ -159,13 +168,16 @@ function bjPage(hand, up) {
 <p class="lede">${cleanReason(Explain.reason(ctx))}</p>
 <h2>Every option, by the odds</h2>
 <p class="small">You hold ${handText}${example}, and the dealer shows ${upWord(up)}. The dealer has already checked for blackjack. Odds are exact for ${RULES_TEXT}.</p>
-<table class="odds"><thead><tr><th>Move</th><th>Win</th><th>Push</th><th>Lose</th></tr></thead><tbody>${rows}</tbody></table>
-<p class="small">With ${upWord(up)} showing, the dealer busts ${pctS(dealerBust)} of the time.</p>
+<div class="vcard">${L.wplRows(ctx.analysis.moves.filter(m => m.id !== 'surrender').map(m => ({ name: m.label + (m.id === 'split' ? ' <small>each</small>' : m.id === 'double' ? ' <small>2× bet</small>' : ''), best: m.id === best.id, w: m.win, p: m.push, l: m.lose })))}${ctx.analysis.moves.some(m => m.id === 'surrender') ? `<p class="small">Surrender${best.id === 'surrender' ? ' (best)' : ''}: give up and get half your bet back.</p>` : ''}</div>
+${L.wplKey(`With ${upWord(up)} showing, the dealer busts ${pctS(dealerBust)} of the time`)}
+${L.rule(Explain.rule(ctx))}
 ${hand.kind === 'pair' && Explain.splitMath(ctx) ? `<h2>Two bets or one</h2><p>${Explain.splitMath(ctx)}</p>\n` : ''}${extras(ctx)}${ruleNote}
 <h2>${hand.name} against other upcards</h2><div class="ups">${others}</div>
 <p><a href="index.html">See the full basic strategy chart</a></p>`,
-    faq: [[q, ans]],
-    ctaTitle: 'Practice this hand with live odds',
+    ctaTitle: 'Practice this hand',
+    ctaText: `The table deals you ${handText} against ${upWord(up)} again and again, with the live odds on every button.`,
+    ctaButton: 'Practice this hand',
+    ctaHref: `${'../../index.html'}?spot=${hand.kind === 'pair' ? 'pair-' + (hand.p === 1 ? 'a' : hand.p) : hand.slug}-vs-${upSlug(up)}#blackjack`,
   });
 }
 function bjIndex() {
@@ -177,15 +189,19 @@ function bjIndex() {
   const edge = -new BJ.Engine(US).gameEV();
   page({
     path: 'blackjack/index.html',
-    title: 'Blackjack Basic Strategy Chart (6 Decks, Dealer Hits Soft 17) | Edge Up',
-    desc: 'The complete blackjack basic strategy chart for standard US rules, with a page for every hand that explains the odds behind the move.',
-    h1: 'Blackjack basic strategy chart',
+    title: 'Blackjack Strategy Chart: Printable Basic Strategy for 6 Decks | Edge Up',
+    desc: `The complete blackjack basic strategy chart for 6 decks, dealer hits soft 17. Printable, and every cell links to the exact odds behind the move. House edge ${(edge * 100).toFixed(2)}%.`,
+    h1: 'Blackjack strategy chart',
+    crumbName: 'Blackjack',
     app: '#blackjack',
-    body: `<p class="lede">Find your hand on the left and the dealer's upcard across the top. Tap any cell to see the exact odds for every move and why the best one wins. Played perfectly, these rules give the house an edge of just ${(edge * 100).toFixed(2)}%.</p>
-<p class="small">Rules: ${RULES_TEXT}.</p>
+    body: `${L.answer(`Find your hand on the left and the dealer's up card across the top. Follow the letter. Played perfectly, this chart cuts the house edge to ${(edge * 100).toFixed(2)}%.`)}
+<p class="small">Rules: ${RULES_TEXT}. Tap any cell for the exact odds of every move. <button class="print-btn" type="button" onclick="window.print()">Print this chart</button></p>
+<p class="legend chart-key"><span class="key-c H">H</span> Hit <span class="key-c S">S</span> Stand <span class="key-c D">D</span> Double, or hit if you can't <span class="key-c Ds">Ds</span> Double, or stand if you can't <span class="key-c P">P</span> Split</p>
 ${table('Hard totals', 'hard')}${table('Soft totals', 'soft')}${table('Pairs', 'pair')}
-<p class="legend"><b>H</b> hit, <b>S</b> stand, <b>D</b> double (hit if you can't), <b>Ds</b> double (stand if you can't), <b>P</b> split.</p>`,
-    faq: [['What is the house edge in blackjack with basic strategy?', `About ${(edge * 100).toFixed(2)}% with 6 decks, 3:2 blackjack, dealer hitting soft 17 and double after split allowed.`]],
+${L.rule('Stand on 12 to 16 against 2 to 6 (hit 12 against 2 and 3), hit them against 7 to Ace. Always split Aces and 8s.')}
+<div class="no-print"><h2>Learn it one piece at a time</h2>
+<ul><li><a href="../should-you-hit-or-stand-on-16.html">Should you hit or stand on 16?</a></li><li><a href="../blackjack-basic-strategy.html">Blackjack basic strategy, explained</a></li><li><a href="../blackjack-insurance.html">Should you take insurance?</a></li></ul></div>`,
+    ctaTitle: 'Practice the chart', ctaText: 'Play with the coach on: every button shows its chance to win and the chart\'s move is marked Best.',
   });
 }
 
@@ -326,6 +342,8 @@ const TIER = {
   4: ['Speculative', 'Play it from late position or when it\'s cheap to see a flop. Fold it to a raise.'],
   5: ['Weak', 'Fold it most of the time. At most, complete the small blind when nobody has raised.'],
 };
+// A fixed random stream per hand, so simulated odds are the same on every build.
+function seeded(key) { let a = 0; for (const ch of key) a = (a * 31 + ch.charCodeAt(0)) >>> 0; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function holdemPages() {
   const hands = [];
   for (let hi = 12; hi >= 0; hi--) for (let lo = hi; lo >= 0; lo--) {
@@ -336,7 +354,7 @@ function holdemPages() {
   hands.forEach(h => {
     const c1 = h.hi * 4, c2 = h.lo * 4 + (h.type === 's' ? 0 : 1);
     const code = Poker.handCode([c1, c2]);
-    const e1 = Poker.equity([c1, c2], [], 1, 20000).equity, e5 = Poker.equity([c1, c2], [], 5, 8000).equity;
+    const rnd = seeded(code), e1 = Poker.equity([c1, c2], [], 1, 20000, rnd).equity, e5 = Poker.equity([c1, c2], [], 5, 8000, rnd).equity;
     results[code] = { h, code, cards: [c1, c2], e1, e5, tier: Poker.startingTier([c1, c2]) };
   });
   const sorted = Object.values(results).sort((a, b) => b.e1 - a.e1);
@@ -412,6 +430,41 @@ function sbTable(cur) {
   return '<table class="odds rank"><thead><tr><th>Side bet</th><th>Game</th><th>Pays off</th><th>House edge</th></tr></thead><tbody>' +
     SB.BETS.slice().sort((a, b) => b.edge - a.edge).map(b => `<tr${sbSlug(b) === cur ? ' class="cur"' : ''}><td><a href="${sbSlug(b)}.html">${esc(b.name)}</a></td><td>${SB_GAME[b.game][0]}</td><td>${pctS(b.hit, 1)}</td><td>${sbPct(b.edge)}</td></tr>`).join('') + '</tbody></table>';
 }
+// One page with the house edge of every bet in the casino, for people (and other sites) to look up and link to.
+function houseEdgePage(EXTRA) {
+  const VD = require('./vp-data.json'), bj = -new BJ.Engine(US).gameEV();
+  const g = (game, href, rows) => ({ game, href, rows });
+  const groups = [
+    g('Blackjack', 'blackjack/', [['Main bet, basic strategy', bj, 'blackjack/'], ['Insurance', SB.BETS.find(b => b.name === 'Insurance').edge, 'blackjack-insurance.html']]),
+    g('Craps', 'craps/', CRAPS.map(c => [c.name, c.edge, 'craps/' + c.slug + '.html'])),
+    g('Baccarat', 'baccarat/', [['Banker', EXTRA.bac.bankEdge, 'baccarat/banker.html'], ['Player', EXTRA.bac.playEdge, 'baccarat/player.html'], ['Tie (8 to 1)', EXTRA.bac.tie8, 'baccarat/tie.html']]),
+    g('Roulette', 'roulette/', [['Any bet, single zero', 1 / 37, 'american-vs-european-roulette.html'], ['Any bet, double zero', 2 / 38, 'american-vs-european-roulette.html'], ['Five-number bet (0, 00, 1, 2, 3)', 0.0789, 'roulette/'], ['Any bet, triple zero', 3 / 39, 'american-vs-european-roulette.html']]),
+    g('Three Card Poker', 'threecard/', [['Ante, queen-6-4 strategy', EXTRA.tc.anteEdge, 'three-card-poker-strategy.html'], ['Pair Plus, full pay (40-30-6-4-1)', EXTRA.tc.ppEdge, 'is-pair-plus-a-good-bet.html'], ['Pair Plus, flush pays 3 to 1', 0.0728, 'is-pair-plus-a-good-bet.html']]),
+    g('Video poker (Jacks or Better, perfect play, 5 coins)', 'videopoker/', ['9/6', '8/5', '7/5', '6/5'].map(t => [t + ' machine', 1 - VD.ret[t + '|5'], 'videopoker/pay-tables.html'])),
+    g('Side bets', 'side-bets/', SB.BETS.filter(b => b.name !== 'Insurance' && !(b.game === 'baccarat' && b.name === 'Tie')).map(b => [b.name + ' (' + SB_GAME[b.game][0] + ')', b.edge, 'side-bets/' + sbSlug(b) + '.html'])),
+  ];
+  const all = [].concat(...groups.map(x => x.rows.map(r => r.concat([x.game])))).sort((a, b) => a[1] - b[1]);
+  const pcE = e => e === 0 ? '0%' : (e * 100).toFixed(2) + '%';
+  const tone = e => e <= 0.0125 ? 'good' : e >= 0.05 ? 'bad' : '';
+  const row = r => `<tr><td><a href="${r[2]}">${esc(r[0])}</a></td><td class="${tone(r[1])}">${pcE(r[1])}</td><td>$${(r[1] * 100).toFixed(2)}</td></tr>`;
+  const worst = all[all.length - 1];
+  page({
+    path: 'house-edge-of-every-casino-bet.html',
+    title: 'House Edge of Every Casino Bet: The Complete Table | Edge Up',
+    desc: `The house edge of ${all.length} casino bets in one table: blackjack, craps, baccarat, roulette, Three Card Poker, video poker and every common side bet. Calculated exactly, not copied.`,
+    h1: 'The house edge of every casino bet',
+    kicker: 'Best bets', crumbs: [], article: true, date: '2026-12-10', app: '#lobby',
+    body: L.answer(`The house edge is the share of each bet the casino keeps over time. It runs from 0% (the craps odds bet) to ${(worst[1] * 100).toFixed(0)}% for ${esc(worst[0])}. Here are ${all.length} bets, each worked out exactly from the game's rules.`) +
+      '<h2>The 10 cheapest bets</h2>' + L.bars(all.slice(0, 10).map(r => ({ name: `<a href="${r[2]}">${esc(r[0])}</a>`, sub: r[3], value: r[1], text: pcE(r[1]), cls: 'g' })), 'House edge', 0.05) +
+      '<h2>The 10 most expensive</h2>' + L.bars(all.slice(-10).reverse().map(r => ({ name: `<a href="${r[2]}">${esc(r[0])}</a>`, sub: r[3], value: r[1], text: pcE(r[1]), cls: 'r' })), 'House edge') +
+      groups.map(x => `<h2><a href="${x.href}">${esc(x.game)}</a></h2><table class="odds"><thead><tr><th>Bet</th><th>House edge</th><th>Lost per $100 bet</th></tr></thead><tbody>${x.rows.slice().sort((a, b) => a[1] - b[1]).map(row).join('')}</tbody></table>`).join('') +
+      `<h2>How these are calculated</h2><p>Blackjack is exact for ${RULES_TEXT}. Craps, roulette, Three Card Poker and the side bets are exact from the payouts and the number of ways each result can happen. Baccarat is exact over every possible 8-deck deal. Video poker is exact over all 2,598,960 deals with perfect strategy. Texas Hold'em isn't listed: you play other players, and the casino takes a rake from each pot instead.</p>` +
+      L.rule('Pick the bet before the game. The same table can have a 1% bet and a 25% bet.') +
+      L.faqs([['What is the lowest house edge in a casino?', 'The craps odds bet, at 0%. You can only make it behind a pass, don\'t pass, come or don\'t come bet.'], ['What is the house edge in blackjack?', `About ${(bj * 100).toFixed(2)}% with perfect basic strategy, 6 decks, 3:2 blackjack and the dealer hitting soft 17. Guessing instead of following the chart costs 2% or more.`]]) +
+      '<p class="small">Free to link to or cite. Please link back to this page.</p>',
+    ctaTitle: 'Play the cheap bets', ctaText: 'Every table in Edge Up shows its house edge, and the coach tells you when a bet costs more than it should.', ctaButton: 'Open the casino',
+  });
+}
 function sideBetPages() {
   SB.BETS.forEach(b => {
     const g = sbGrade(b), main = SB.MAIN[b.game], game = SB_GAME[b.game][0];
@@ -457,17 +510,90 @@ const COUNT_IDX = (function () {
   COUNTING = ctx.Counting;
   return ctx.Counting.IDX;
 })();
-const ARTICLES = require('./articles.js')({ bjEdge: -new BJ.Engine(US).gameEV(), SB, SB_GAME, sbSlug, IDX: COUNT_IDX });
+let ARTICLES = [];
+// Everything the guides need, computed from the engines and simulations.
+function makeArticles(EXTRA) {
+  const comb = (n, k) => { let r = 1; for (let i = 0; i < k; i++) r = r * (n - i) / (i + 1); return r; };
+  // Hold'em: the same seeded simulation as the starting-hand pages, so the numbers match.
+  const RC = '23456789TJQKA';
+  const cardsOf = code => { const hi = RC.indexOf(code[0]), lo = RC.indexOf(code[1]); return [hi * 4, lo * 4 + (code[2] === 's' ? 0 : 1)]; };
+  const eq = {};
+  ['AA', 'KK', 'QQ', 'AKs', 'AQo', 'JTs', '77', 'A5s', 'K9o', '72o'].forEach(code => {
+    const c = cardsOf(code), rnd = seeded(code);
+    eq[code] = { e1: Poker.equity(c, [], 1, 20000, rnd).equity, e5: Poker.equity(c, [], 5, 8000, rnd).equity, tier: Poker.startingTier(c) };
+  });
+  const share = { early: 0, middle: 0, late: 0 };
+  let grid = '<table class="chart he"><thead><tr><th></th>' + RC.split('').reverse().map(r => `<th>${r}</th>`).join('') + '</tr></thead><tbody>';
+  for (let i = 12; i >= 0; i--) {
+    grid += `<tr><th>${RC[i]}</th>`;
+    for (let j = 12; j >= 0; j--) {
+      const pair = i === j, suited = j < i, hi = Math.max(i, j), lo = Math.min(i, j);
+      const code = RC[hi] + RC[lo] + (pair ? '' : suited ? 's' : 'o'), c = cardsOf(code), t = Poker.startingTier(c), w = pair ? 6 : suited ? 4 : 12;
+      if (t <= 2) share.early += w; if (t <= 3) share.middle += w; if (t <= 4) share.late += w;
+      grid += `<td class="t${t}"><a href="holdem/${code.toLowerCase()}.html">${code}</a></td>`;
+    }
+    grid += '</tr>';
+  }
+  grid += '</tbody></table>';
+  Object.keys(share).forEach(k => { share[k] /= 1326; });
+  // Video poker: exact holds from the engine.
+  const VPE = require('../js/vp-engine.js'), VD = require('./vp-data.json');
+  const c = (r, su) => (RC.indexOf(r)) * 4 + su;
+  const an = h => VPE.analyze(h, '9/6', 5);
+  const kk = an([c('K', 0), c('K', 1), c('Q', 0), c('J', 0), c('T', 0)]);
+  const vp = {
+    tables: [['9/6', '9/6 Jacks or Better', 'Full pay'], ['8/5', '8/5 Jacks or Better', 'Common on the Strip'], ['7/5', '7/5 Jacks or Better', 'Short pay'], ['6/5', '6/5 Jacks or Better', 'Bars and airports']].map(t => ({ name: t[1], note: t[2], ret: VD.ret[t[0] + '|5'] })),
+    ret96: VD.ret['9/6|5'], ret96short: VD.ret['9/6|1'],
+    kkRoyal: kk[0].ev, kkPair: kk.find(x => /^Pair of Kings$/.test(x.label)).ev,
+    lowPair: (a => [a[0], a.find(x => / with K$/.test(x.label)), a.find(x => /K-Q/.test(x.label)), a.find(x => /\(King\)/.test(x.label)), a.find(x => /^Nothing|Draw five|draw five/i.test(x.label) || x.mask === 0)].filter(Boolean))(an([c('7', 0), c('7', 1), c('K', 2), c('Q', 3), c('2', 1)])),
+    lowStraight: an([c('4', 0), c('4', 1), c('5', 2), c('6', 3), c('7', 0)]),
+    lowFlush: an([c('7', 0), c('7', 2), c('T', 2), c('5', 2), c('3', 2)]),
+    lowRoyal: an([c('7', 0), c('7', 1), c('K', 3), c('Q', 3), c('J', 3)]),
+    akq: an([c('A', 0), c('K', 1), c('Q', 2), c('5', 3), c('2', 0)]),
+  };
+  // Three Card Poker: exact hand counts out of 22,100 deals.
+  const TC = { sf: 48, trips: 52, st: 720, fl: 1096, pr: 3744, total: 22100 };
+  const ppEdge = p => -((p[0] * TC.sf + p[1] * TC.trips + p[2] * TC.st + p[3] * TC.fl + p[4] * TC.pr) - (TC.total - TC.sf - TC.trips - TC.st - TC.fl - TC.pr)) / TC.total;
+  const tc = {
+    anteEdge: EXTRA.tc.anteEdge, eor: EXTRA.tc.eor,
+    hands: [['Straight flush', TC.sf], ['Three of a kind', TC.trips], ['Straight', TC.st], ['Flush', TC.fl], ['Pair', TC.pr], ['High card', TC.total - TC.sf - TC.trips - TC.st - TC.fl - TC.pr]].map(h => [h[0], h[1] / TC.total]),
+    pp: [['40-30-6-4-1', 'Full pay', [40, 30, 6, 4, 1]], ['35-33-6-4-1', 'Bigger trips, smaller straight flush', [35, 33, 6, 4, 1]], ['40-25-6-4-1', 'Trips pay only 25 to 1', [40, 25, 6, 4, 1]], ['40-30-5-4-1', 'Straight pays only 5 to 1', [40, 30, 5, 4, 1]], ['40-30-6-3-1', 'Flush pays only 3 to 1', [40, 30, 6, 3, 1]]].map(x => [x[0], ppEdge(x[2]), x[1]]),
+  };
+  const sims = require('./sims.js');
+  const base = { bjEdge: -new BJ.Engine(US).gameEV(), SB, SB_GAME, sbSlug, IDX: COUNT_IDX, L };
+  const fresh = require('./articles-new.js')(Object.assign({}, base, {
+    bjMoves: (cards, up, rules) => bjAnalyze({ cards }, up, rules || US).analysis.moves,
+    SUR: Object.assign({}, US, { surrender: true }),
+    bust: up => new BJ.Engine(US).dealerOutcomes(up)[5],
+    holdem: { eq, share, grid }, comb, vp, tc,
+    roulette: sims.roulette(), bacSim: sims.baccarat(),
+    bac: { B: EXTRA.bac.B, P: EXTRA.bac.P, tie8: EXTRA.bac.tie8 },
+  }));
+  const parts = require('./articles-lesson.js')(base);
+  const old = require('./articles.js')(base).map(a => {
+    const x = parts[a.slug]; if (!x) return a;
+    let body = a.body;
+    if (x.answer) body = body.replace(/^<p class="lede">[\s\S]*?<\/p>\n?/, '');
+    (x.drop || []).forEach(re => { body = body.replace(re, x.dropTo || ''); });
+    return Object.assign({}, a, x, { body });
+  });
+  return old.concat(fresh);
+}
+const HUB_BY_KICKER = { Blackjack: ['Blackjack', 'blackjack/index.html'], Craps: ['Craps', 'craps/index.html'], Roulette: ['Roulette', 'roulette/index.html'], Baccarat: ['Baccarat', 'baccarat/index.html'], 'Three Card Poker': ['Three Card Poker', 'threecard/index.html'], 'Video poker': ['Video poker', 'videopoker/index.html'], "Texas Hold'em": ["Texas Hold'em", 'holdem/index.html'], 'Side bets': ['Side bets', 'side-bets/index.html'] };
 function articlePages() {
   ARTICLES.forEach(a => {
-    const words = textOnly(a.body).split(/\s+/).length;
-    const rel = ARTICLES.filter(x => x !== a && x.kicker === a.kicker).concat(ARTICLES.filter(x => x !== a && x.kicker !== a.kicker)).slice(0, 4);
+    // Lesson layout: short answer, a picture, numbered steps, the details, the rule, a quick check, questions.
+    const body = (a.answer ? L.answer(a.answer) : '') + (a.top || '') + (a.steps ? L.steps(a.steps) : '') + a.body +
+      (a.rule ? L.rule(a.rule) : '') + (a.quiz ? L.quiz(a.quiz[0], a.quiz[1], a.quiz[2]) : '') + (a.faq ? L.faqs(a.faq) : '') + (a.after || '');
+    const words = textOnly(body).split(/\s+/).length;
+    const rel = (a.related || []).map(sl => ARTICLES.find(x => x.slug === sl)).filter(Boolean)
+      .concat(ARTICLES.filter(x => x !== a && x.kicker === a.kicker), ARTICLES.filter(x => x !== a && x.kicker !== a.kicker))
+      .filter((x, i, arr) => x !== a && arr.indexOf(x) === i).slice(0, 4);
     page({
       path: a.slug + '.html', title: a.title + ' | Edge Up', desc: a.desc, h1: a.h1, kicker: a.kicker, minutes: Math.max(2, Math.round(words / 220)),
-      article: true, date: a.date, app: a.app, faq: a.faq, crumbs: [],
-      ctaTitle: a.cta[0], ctaText: a.cta[1], ctaButton: a.cta[2],
-      body: a.body + (a.faq ? '<h2>Questions</h2>' + a.faq.map(q => `<h3>${esc(q[0])}</h3><p>${q[1]}</p>`).join('') : '') +
-        '<nav class="related"><h2>Keep reading</h2><ul>' + rel.map(x => `<li><a href="${x.slug}.html">${esc(x.h1)}</a></li>`).join('') + '</ul></nav>',
+      article: true, date: a.date, app: a.app, crumbs: a.crumbs || (HUB_BY_KICKER[a.kicker] ? [HUB_BY_KICKER[a.kicker]] : []), crumbName: a.crumbName,
+      ctaTitle: a.cta[0], ctaText: a.cta[1], ctaButton: a.cta[2], ctaHref: a.ctaHref ? '../index.html' + a.ctaHref : undefined,
+      body: body + '<nav class="related"><h2>Keep reading</h2><ul>' + rel.map(x => `<li><a href="${x.slug}.html">${esc(x.h1)}</a></li>`).join('') + '</ul></nav>',
     });
   });
 }
@@ -485,6 +611,7 @@ ${groups.map(g => `<h2>${esc(g[0])}</h2><div class="posts">${g[1].map(a => `<a h
 <h2 id="reference">Odds tables</h2>
 <p class="small">Every number is calculated, not copied: exact odds for blackjack and the table games, and simulation for poker.</p>
 <div class="hub">
+<a href="house-edge-of-every-casino-bet.html"><b>House edge of every bet</b><span>Every bet in the casino in one table, from 0% to over 20%.</span></a>
 <a href="side-bets/index.html"><b>Side bets, exposed</b><span>Lucky Ladies, 21+3, the Fire Bet, Dragon Bonus and more, ranked by what they really cost.</span></a>
 <a href="blackjack/index.html"><b>Blackjack, every hand</b><span>Basic strategy chart with a page for all 330 hand and upcard combinations.</span></a>
 <a href="craps/index.html"><b>Craps bets</b><span>All ${CRAPS.length} bets ranked from best to worst.</span></a>
@@ -500,10 +627,12 @@ ${groups.map(g => `<h2>${esc(g[0])}</h2><div class="posts">${g[1].map(a => `<a h
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 fs.copyFileSync(path.join(__dirname, 'learn.css'), path.join(OUT, 'learn.css'));
-hub();
-articlePages();
 const EXTRA = require('./tables-extra.js')({ page, esc, pctS });
 require('./vp-pages.js')({ page, esc, pctS });
+ARTICLES = makeArticles(EXTRA);
+houseEdgePage(EXTRA);
+hub();
+articlePages();
 console.log('Three Card:', JSON.stringify(EXTRA.tc), 'Baccarat:', JSON.stringify(EXTRA.bac));
 HANDS.forEach(h => UPS.forEach(u => bjPage(h, u)));
 bjIndex();
@@ -513,7 +642,8 @@ holdemPages();
 sideBetPages();
 page(require('./privacy.js')());
 const sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-  [SITE + '/'].concat(urls).map(u => `  <url><loc>${u}</loc></url>`).join('\n') + '\n</urlset>\n';
+  [SITE + '/'].concat(urls).map(u => `  <url><loc>${u}</loc>${NEXT_LASTMOD[u] ? `<lastmod>${NEXT_LASTMOD[u][1]}</lastmod>` : ''}</url>`).join('\n') + '\n</urlset>\n';
+fs.writeFileSync(LASTMOD_FILE, JSON.stringify(NEXT_LASTMOD, null, 0).replace(/\],"/g, '],\n"') + '\n');
 fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sm);
 fs.writeFileSync(path.join(ROOT, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
 console.log(`Wrote ${urls.length} pages to playbook/ and sitemap.xml (${SITE}).`);
