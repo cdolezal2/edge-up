@@ -1,0 +1,18 @@
+# After GitHub Pages publishes the site, tell IndexNow search engines (Bing and others)
+# which pages changed. The changes are live by then, so the crawlers see the new versions.
+name: IndexNow
+on: page_build
+permissions:
+  contents: read
+jobs:
+  notify:
+    if: github.event.build.status == 'built'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tools/indexnow.js

@@ -1,0 +1,72 @@
+# Edge Up
+
+> Free casino strategy trainer with play money only. Blackjack, card counting, Texas Hold'em, video poker, craps, roulette, baccarat and Three Card Poker, with a coach that shows the odds of every move. The Playbook explains the right play for every situation. Every number is calculated (exact odds, or simulation for poker and betting systems), not copied.
+
+Blackjack numbers assume 6 decks, blackjack pays 3:2, dealer hits soft 17, double after split allowed, no surrender. No real money is used or won.
+
+## Play
+- [Edge Up casino (free, play money)](https://edge-up.com/): all seven games with the coach, the card counting trainer and practice for your mistakes
+
+## Start here
+- [How to get an edge on the house at the casino](https://edge-up.com/playbook/how-to-get-an-edge-at-the-casino.html): Three things work: pick bets with a small house edge, make the right decision every hand, and in blackjack, count cards. Betting systems, streaks and "due" numbers don't.
+- [House edge of every bet](https://edge-up.com/playbook/house-edge-of-every-casino-bet.html): Every bet in the casino in one table, cheapest first.
+
+## Blackjack
+- [Blackjack basic strategy](https://edge-up.com/playbook/blackjack-basic-strategy.html): Basic strategy is the best play for every hand, worked out by computer. It cuts the house edge to about 0.79%. The core: stand on 12 to 16 against a dealer 2 to 6, hit them against 7 to Ace, double 10 and 11 when you're ahead, and always split Aces and 8s.
+- [Should you take insurance in blackjack?](https://edge-up.com/playbook/blackjack-insurance.html): No, unless you count cards and the true count is +3 or higher. Insurance pays 2 to 1 on a bet that wins about 31% of the time, so it costs about 7.40%. Even money is the same bet.
+- [Should you hit or stand on 16?](https://edge-up.com/playbook/should-you-hit-or-stand-on-16.html): Look at the dealer's card. Stand against 2 to 6. Hit against 7, 8, 9, 10 or Ace. If the table offers surrender, surrender against 9, 10 and Ace instead.
+- [Blackjack strategy chart](https://edge-up.com/playbook/blackjack/): Printable chart, with a page for all 330 hands.
+
+## Card counting
+- [How to count cards in blackjack: Hi-Lo for beginners](https://edge-up.com/playbook/how-to-count-cards-in-blackjack.html): Give every card a value: 2 to 6 count +1, 7 to 9 count 0, tens and Aces count −1. Keep a running total, divide it by the decks left to get the true count, and bet more when the true count is +2 or higher.
+- [Running count vs. true count](https://edge-up.com/playbook/running-count-vs-true-count.html): The running count is the total of the card values you've seen. The true count is that total divided by the decks still to be dealt. Bet with the true count.
+- [The count plays that matter most](https://edge-up.com/playbook/card-counting-index-plays.html): A few plays flip when the count moves. The most valuable: take insurance at a true count of +3 or higher, and stand on 16 against a 10 at 0 or higher. Learn those first.
+- [Is card counting illegal?](https://edge-up.com/playbook/is-card-counting-illegal.html): No. Counting cards in your head is legal everywhere in the US. Using a device to count is a crime, and casinos can ask a counter to stop playing blackjack.
+- [How to count cards at a real table](https://edge-up.com/playbook/how-to-count-cards-at-a-real-table.html): You can start counting any time, even in the middle of a hand: start your running count at 0 and count every card you see from then on. Starting right after a shuffle is best, because you see the whole shoe. Before every bet, turn the running count into a true count and bet the ramp: the minimum until the true count reaches +2, then more as it climbs.
+
+## Texas Hold'em
+- [Texas Hold'em strategy for beginners](https://edge-up.com/playbook/texas-holdem-strategy-for-beginners.html): Play fewer hands, and play them hard. Start with strong hands, play more of them from the late seats, raise instead of just calling, and only call a bet when your chance to win is bigger than the price.
+- [Hold'em starting hands by position](https://edge-up.com/playbook/holdem-starting-hands-by-position.html): From the first seats, play only premium and strong hands. Add playable hands like small pairs and suited aces in the middle seats, and speculative hands like suited connectors from the cutoff and button.
+- [Pot odds and outs: when to call](https://edge-up.com/playbook/poker-pot-odds-and-outs.html): Divide the call by the pot after you call. That's the chance you need. If your chance to win is bigger, call. For draws, count your outs and multiply by 4 on the flop or by 2 on the turn.
+- [All 169 starting hands](https://edge-up.com/playbook/holdem/): Every Hold'em starting hand and how often it wins.
+
+## Video poker
+- [How to play video poker (Jacks or Better)](https://edge-up.com/playbook/how-to-play-video-poker.html): Find a 9/6 Jacks or Better machine, bet max coins, and hold cards by a strategy list. Keep any paying hand, go for a royal flush when you have four to it, and keep a low pair over high cards.
+- [Low pair or high cards? The exact answer](https://edge-up.com/playbook/video-poker-low-pair-or-high-cards.html): Hold the low pair. A pair of 2s to 10s pays back more than two or three high cards and more than four to an open-ended straight. It only loses to 4 to a flush, 3 to a royal flush, and better.
+- [Video poker odds](https://edge-up.com/playbook/videopoker/): Pay tables, the strategy list and every hold.
+
+## Craps
+- [Craps strategy: the best bets](https://edge-up.com/playbook/craps-strategy-best-bets.html): Bet the pass line, take the odds once a point is set, and skip the center of the table. Pass line plus full odds costs about 0.37% of what you bet.
+- [Craps bet sizes: the amounts that pay in full](https://edge-up.com/playbook/craps-bet-sizes.html): Place the 6 and 8 in multiples of $6. Place the 5, 9, 4 and 10 in $5s. Take odds in $5s on 6 and 8, even amounts on 5 and 9, and any amount on 4 and 10. Then every payout comes out to whole dollars.
+- [Every craps bet](https://edge-up.com/playbook/craps/): All the bets on the layout, best to worst.
+
+## Roulette
+- [Roulette odds and strategy](https://edge-up.com/playbook/roulette-odds-and-strategy.html): Pick the wheel, not the bet. Every bet on a single-zero wheel costs 2.70%, on a double-zero wheel 5.26%, and on a triple-zero wheel 7.69%. No betting system changes that.
+- [Does the Martingale work?](https://edge-up.com/playbook/does-the-martingale-work.html): No. Doubling after every loss wins $5 most of the time, but a losing streak eventually runs into the table limit or your bankroll. In 40,000 simulated sessions it lost 5.29% of everything bet: the same as the house edge.
+- [Roulette betting systems, tested](https://edge-up.com/playbook/roulette-betting-systems.html): None of them work. We ran 40,000 sessions of each system on a double-zero wheel. Every one lost between 5.17% and 5.32% of everything it bet, right at the 5.26% house edge. Systems change how often you finish ahead, not how much you lose.
+- [American vs. European roulette](https://edge-up.com/playbook/american-vs-european-roulette.html): European roulette is the better game. It has one zero, so every bet costs 2.70%. American roulette adds a double zero, which nearly doubles the cost to 5.26%. Triple zero wheels cost 7.69%.
+- [Every roulette bet](https://edge-up.com/playbook/roulette/): Payouts and odds on every wheel.
+
+## Baccarat
+- [Baccarat strategy: bet Banker](https://edge-up.com/playbook/baccarat-strategy.html): Bet Banker. Skip the Tie and the side bets. That's the whole strategy: the cards play themselves.
+- [Baccarat commission, explained](https://edge-up.com/playbook/baccarat-commission-explained.html): Banker wins more often than Player (45.86% of hands vs 44.62%), so the casino takes 5% of Banker wins to even it out. Even after the commission, Banker costs 1.06%, less than Player at 1.24%.
+- [Do baccarat patterns work?](https://edge-up.com/playbook/baccarat-patterns-and-streaks.html): No. We dealt 60,000 8-deck shoes, about 4.9 million hands. After one Player win or six in a row, Banker won the next hand the same 50.7% of the time (ties left out). The cards don't remember.
+- [Baccarat side bets, ranked](https://edge-up.com/playbook/baccarat-side-bets.html): Skip them. The cheapest, Dragon Bonus (Player side), costs 2.65%, more than double Banker's 1.06%. The rest cost far more.
+- [Baccarat odds](https://edge-up.com/playbook/baccarat/): Banker, Player, Tie and the third-card rules.
+
+## Three Card Poker
+- [Three Card Poker strategy](https://edge-up.com/playbook/three-card-poker-strategy.html): Play queen-6-4 or better. Fold anything lower. Always play a pair or better, and any king-high or ace-high hand.
+- [How to play Three Card Poker](https://edge-up.com/playbook/how-to-play-three-card-poker.html): Bet the ante, look at your three cards, then play (put out a second bet equal to the ante) or fold. Play queen-6-4 or better. Pair Plus is a separate bet that pays on your own hand.
+- [Is Pair Plus a good bet?](https://edge-up.com/playbook/is-pair-plus-a-good-bet.html): Only where a flush pays 4 to 1. With that full pay table Pair Plus costs 2.32%, a bit less than the ante. Where a flush pays 3 to 1, it costs 7.28%.
+- [Three Card Poker odds](https://edge-up.com/playbook/threecard/): Hand odds, Q-6-4 and every Pair Plus pay table.
+
+## Side bets
+- [Are side bets worth it?](https://edge-up.com/playbook/are-side-bets-worth-it.html): Almost never. Side bets cost 3% to 25% of every bet, several times the main game. The cheapest still cost more than the best main bets at the same table.
+- [Side bets, ranked](https://edge-up.com/playbook/side-bets/): What every common side bet really costs.
+
+## Best bets
+- [The best and worst bets in the casino](https://edge-up.com/playbook/best-and-worst-casino-bets.html): Best: the craps odds bet (0%), blackjack with basic strategy, baccarat Banker and the craps pass line. Worst: big-payout side bets, the baccarat Tie and the center of the craps table.
+
+## Optional
+- [The Playbook](https://edge-up.com/playbook/): every guide and odds table, with search
+- [Sitemap](https://edge-up.com/sitemap.xml): all 608 pages, including a page for every blackjack hand against every dealer card

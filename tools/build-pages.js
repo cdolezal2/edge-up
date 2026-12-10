@@ -638,5 +638,30 @@ const sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.si
 fs.writeFileSync(LASTMOD_FILE, JSON.stringify(NEXT_LASTMOD, null, 0).replace(/\],"/g, '],\n"') + '\n');
 fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sm);
 fs.writeFileSync(path.join(OUT, 'search.json'), JSON.stringify(SEARCH));
+// llms.txt: a plain-text map of the site for AI assistants (llmstxt.org), rebuilt with the Playbook.
+{
+  const T = require('./hub.js').TOPICS, line = (u, t, d) => `- [${t}](${u})${d ? ': ' + d : ''}`;
+  const desc = a => textOnly(a.answer || a.desc).replace(/\s+/g, ' ').trim();
+  const known = new Set(T.map(t => t[0]));
+  const parts = [
+    '# Edge Up',
+    '',
+    '> Free casino strategy trainer with play money only. Blackjack, card counting, Texas Hold\'em, video poker, craps, roulette, baccarat and Three Card Poker, with a coach that shows the odds of every move. The Playbook explains the right play for every situation. Every number is calculated (exact odds, or simulation for poker and betting systems), not copied.',
+    '',
+    `Blackjack numbers assume ${RULES_TEXT}. No real money is used or won.`,
+    '',
+    '## Play',
+    line(SITE + '/', 'Edge Up casino (free, play money)', 'all seven games with the coach, the card counting trainer and practice for your mistakes'),
+  ];
+  T.concat([['', '', 'More', null]]).forEach(t => {
+    const list = ARTICLES.filter(a => t[0] ? a.kicker === t[0] : !known.has(a.kicker));
+    if (!list.length && !t[3]) return;
+    parts.push('', '## ' + (t[0] || 'More'));
+    list.forEach(a => parts.push(line(`${SITE}/playbook/${a.slug}.html`, textOnly(a.h1), desc(a))));
+    if (t[3]) parts.push(line(`${SITE}/playbook/${t[3][0].replace(/index\.html$/, '')}`, t[3][1], t[3][2]));
+  });
+  parts.push('', '## Optional', line(`${SITE}/playbook/`, 'The Playbook', 'every guide and odds table, with search'), line(`${SITE}/sitemap.xml`, 'Sitemap', 'all ' + (urls.length + 1) + ' pages, including a page for every blackjack hand against every dealer card'));
+  fs.writeFileSync(path.join(ROOT, 'llms.txt'), parts.join('\n') + '\n');
+}
 fs.writeFileSync(path.join(ROOT, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
 console.log(`Wrote ${urls.length} pages to playbook/ and sitemap.xml (${SITE}).`);
