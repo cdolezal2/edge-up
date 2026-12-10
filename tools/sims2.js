@@ -89,6 +89,27 @@ function games(bj) {
     { id: 'roulette', name: 'Roulette, red (double zero)', pace: 40, bet: 1, outs: [[1, 18 / 38], [-1, 20 / 38]] },
   ].map(g => { const ev = g.outs.reduce((s, o) => s + o[0] * o[1], 0); return Object.assign(g, { ev, lossPerHour: -ev * g.pace }); });
 }
+// Exact chance of being ahead after each number of hours, starting with `bankroll` and flat-betting `bet`
+// until the money no longer covers a bet. Every outcome is a whole number of lattice steps, so the
+// bankroll's distribution can be carried forward round by round instead of simulated.
+function aheadExact(g, bankroll, bet, hours) {
+  const unit = g.outs.every(o => Math.abs(o[0] * 2 - Math.round(o[0] * 2)) < 1e-9) ? 0.5 : 0.05;
+  const steps = g.outs.map(o => [Math.round(o[0] / unit), o[1]]), last = Math.max(...hours) * g.pace;
+  const start = Math.round(bankroll / bet / unit), need = Math.round(1 / unit), lo = Math.min(...steps.map(x => x[0]));
+  const cap = start + Math.round(last / unit) + 10; // above this you can't fall back to even in the time left
+  let cur = new Float64Array(cap + 1); cur[start] = 1; const out = {};
+  for (let r = 1; r <= last; r++) {
+    const nx = new Float64Array(cap + 1);
+    for (let i = 0; i <= cap; i++) {
+      const p = cur[i]; if (!p) continue;
+      if (i < need) { nx[i] += p; continue; } // out of money: stays put
+      for (const [d, q] of steps) { let j = i + d; if (j > cap) j = cap; if (j < 0) j = 0; nx[j] += p * q; }
+    }
+    cur = nx;
+    if (hours.includes(r / g.pace)) { let a = 0; for (let i = start + 1; i <= cap; i++) a += cur[i]; out[r / g.pace] = a; }
+  }
+  return out;
+}
 function sampler(outs) { const cum = []; let c = 0; outs.forEach(o => { c += o[1]; cum.push([c, o[0]]); }); return r => { r *= c; for (let i = 0; i < cum.length; i++) if (r < cum[i][0]) return cum[i][1]; return cum[cum.length - 1][1]; }; }
 function sessions(g, bankroll, bet, seed, n) {
   const R = rng(seed), draw = sampler(g.outs), cap = 12 * g.pace; // stop at 12 hours
@@ -103,7 +124,7 @@ function sessions(g, bankroll, bet, seed, n) {
   }
   life.sort((a, b) => a - b);
   const pct = p => life[Math.min(life.length - 1, Math.floor(p * life.length))];
-  return { median: pct(0.5), p10: pct(0.1), p90: pct(0.9), last4: life.filter(h => h >= 4).length / n, broke: life.filter(h => h < 12).length / n, ahead: { 1: aheadAt[1] / n, 2: aheadAt[2] / n, 4: aheadAt[4] / n } };
+  return { median: pct(0.5), p10: pct(0.1), p90: pct(0.9), last4: life.filter(h => h >= 4).length / n, broke: life.filter(h => h < 12).length / n, ahead: aheadExact(g, bankroll, bet, [1, 2, 4]) };
 }
 
 // ---------- Video poker: royal flush ----------
@@ -148,5 +169,5 @@ function all() {
   const bank = gs.map((g, i) => ({ g, s10: sessions(g, 200, g.id === 'videopoker' ? 1.25 : 10, 7001 + i, 20000), s25: sessions(g, 200, g.id === 'videopoker' ? 5 : 25, 9001 + i, 20000), s5: sessions(g, 200, g.id === 'videopoker' ? 1.25 : 5, 8001 + i, 20000) }));
   return { bj, bjS17: bjRound(Object.assign({}, rules, { h17: false })), dealer: dealerTable(), streaks: streaks(bj), games: gs, bank, royal: royal(), tc: threeCard() };
 }
-module.exports = { all, bjRound, games, rng, sampler };
+module.exports = { all, bjRound, games, rng, sampler, aheadExact };
 if (require.main === module) { const t = Date.now(); const a = all(); console.log(JSON.stringify(a, (k, v) => typeof v === 'number' ? +v.toPrecision(5) : k === 'outs' ? undefined : v, 1).slice(0, 6000)); console.log(Date.now() - t, 'ms'); }

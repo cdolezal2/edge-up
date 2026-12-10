@@ -218,7 +218,7 @@ ${L.bars(S.games.slice().sort((a, b) => a.lossPerHour - b.lossPerHour).map(x => 
     out.push({
       slug: 'chance-of-leaving-the-casino-a-winner', kicker: 'Money and time', app: '#lobby',
       title: 'Chance of Leaving the Casino a Winner After 1, 2 and 4 Hours, by Game',
-      desc: 'How often you walk away ahead after 1, 2 or 4 hours at blackjack, baccarat, craps, roulette and video poker, from 20,000 simulated sessions per game. Short sessions favor you more than you\'d think.',
+      desc: 'How often you walk away ahead after 1, 2 or 4 hours at blackjack, baccarat, craps, roulette and video poker, worked out exactly for each game. Short sessions favor you more than you\'d think.',
       h1: 'What are the chances of leaving the casino a winner?',
       cta: ['Test it yourself', 'Play a session with the coach off and see where you finish. Your stats keep the score.', 'Open the casino'],
       related: ['how-long-will-your-money-last-at-the-casino', 'blackjack-losing-streaks', 'best-and-worst-casino-bets'],
@@ -233,7 +233,7 @@ ${L.bars(S.games.slice().sort((a, b) => a.lossPerHour - b.lossPerHour).map(x => 
 <table class="odds"><thead><tr><th>Game ($10 bets)</th><th>Ahead after 1 hour</th><th>After 2 hours</th><th>After 4 hours</th></tr></thead><tbody>
 ${B.map(x => `<tr><td>${x.g.name}${x.g.id === 'videopoker' ? ' ($1.25)' : ''}</td><td>${p1(ah(x, 1))}</td><td>${p1(ah(x, 2))}</td><td>${p1(ah(x, 4))}</td></tr>`).join('')}
 </tbody></table>
-<p class="small">20,000 simulated sessions per game, each starting with $200. A session that ran out of money counts as behind. Same paces and rules as <a href="how-long-will-your-money-last-at-the-casino.html">how long $200 lasts</a>.</p>
+<p class="small">Exact, worked out round by round for each game, starting with $200 and flat bets. A session that ran out of money counts as behind. Same paces and rules as <a href="how-long-will-your-money-last-at-the-casino.html">how long $200 lasts</a>.</p>
 <h2>Why video poker looks worse here</h2>
 <p>A 9/6 Jacks or Better machine has the smallest house edge on this list (0.46% with perfect play), yet you're ahead less often. Most of its return comes from rare big hands: a royal flush pays 800 for 1 but comes about once every 40,000 hands. Without one, you're usually a little behind. See <a href="how-often-does-a-royal-flush-hit.html">how often a royal hits</a>.</p>
 <h2>Quitting while ahead</h2>

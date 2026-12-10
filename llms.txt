@@ -23,6 +23,9 @@ Blackjack numbers assume 6 decks, blackjack pays 3:2, dealer hits soft 17, doubl
 - [Dealer hits soft 17 vs stands on soft 17: what's the difference?](https://edge-up.com/playbook/hit-soft-17-vs-stand-on-soft-17.html): When the dealer hits soft 17 (H17), the house edge is 0.67%. When they stand (S17), it's 0.46%. The difference, 0.22%, is about $2.17 for every $1,000 you bet. Look for "Dealer stands on all 17s" printed on the felt.
 - [When should you surrender in blackjack?](https://edge-up.com/playbook/when-to-surrender-in-blackjack.html): Surrender (give up half your bet) with hard 16 against 9, 10 or Ace, hard 15 against 10 or Ace, and hard 17 against an Ace when the dealer hits soft 17. Those hands lose more than half your bet on average however you play them. Late surrender is worth 0.09% to you, taking the house edge from 0.67% to 0.59%.
 - [Should you ever split 10s in blackjack?](https://edge-up.com/playbook/should-you-split-10s.html): Not with basic strategy. Standing on 20 earns more than splitting against every dealer card. Even against a 6, splitting gives up 11.3% of your bet. The only exception is for card counters: split against a 6 at a true count of +4 or more, and against a 5 at +5.
+- [How much does 6:5 blackjack cost you?](https://edge-up.com/playbook/6-to-5-vs-3-to-2-blackjack.html): A blackjack pays $15 on a $10 bet at 3:2 but only $12 at 6:5. That raises the house edge from 0.67% to 2.03%, three times as much. At $25 a hand and 70 hands an hour, 6:5 costs you about $23.79 more every hour.
+- [Does the number of players at a blackjack table matter?](https://edge-up.com/playbook/does-the-number-of-players-matter-in-blackjack.html): Not for your odds on each hand: the house edge is the same 0.67% with 1 player or 7. What changes is how many hands you play: about 209 an hour alone with the dealer, about 52 at a full table. A full table costs you a quarter as much per hour.
+- [Does a bad third-base player hurt the rest of the table?](https://edge-up.com/playbook/bad-third-base-player-blackjack.html): No. In 10 million simulated rounds, your house edge was 0.70% with a perfect third-base player and 0.72% with one who never hits a stiff hand, a difference of 0.019%. That's smaller than the simulation's margin of error (±0.10%). A bad player changes which cards you get, not whether they're good or bad.
 - [Blackjack strategy chart](https://edge-up.com/playbook/blackjack/): Printable chart, with a page for all 330 hands.
 
 ## Card counting
@@ -36,12 +39,17 @@ Blackjack numbers assume 6 decks, blackjack pays 3:2, dealer hits soft 17, doubl
 - [Texas Hold'em strategy for beginners](https://edge-up.com/playbook/texas-holdem-strategy-for-beginners.html): Play fewer hands, and play them hard. Start with strong hands, play more of them from the late seats, raise instead of just calling, and only call a bet when your chance to win is bigger than the price.
 - [Hold'em starting hands by position](https://edge-up.com/playbook/holdem-starting-hands-by-position.html): From the first seats, play only premium and strong hands. Add playable hands like small pairs and suited aces in the middle seats, and speculative hands like suited connectors from the cutoff and button.
 - [Pot odds and outs: when to call](https://edge-up.com/playbook/poker-pot-odds-and-outs.html): Divide the call by the pot after you call. That's the chance you need. If your chance to win is bigger, call. For draws, count your outs and multiply by 4 on the flop or by 2 on the turn.
+- [How often do pocket aces win against several players?](https://edge-up.com/playbook/pocket-aces-odds-against-multiple-players.html): Against one random hand, pocket aces win 84.9%. Against three it's 63.6%, and against eight (a full table, everyone to the river) only 34.3%. Aces are still the favorite against any number of players, just not against all of them together.
+- [How often do kings beat aces?](https://edge-up.com/playbook/aces-vs-kings-odds.html): All-in before the flop, aces win 81.1%, kings win 18.6%, and they tie 0.4%. That's with no suits shared. If the kings share both suits with the aces, kings win slightly less, 17.1%. Most of the time kings win, it's because a king hits the board.
+- [What are the odds of flopping a set?](https://edge-up.com/playbook/odds-of-flopping-a-set.html): With a pocket pair you flop a set (or quads) 11.8% of the time, about 1 in 8.5. By the river it's 19.2%. Once you flop it, a set wins 97.5% against one random hand.
+- [What are the odds of hitting a flush draw?](https://edge-up.com/playbook/flush-draw-odds.html): With a flush draw after the flop (9 outs), you hit 19.1% on the turn and 35.0% by the river if you see both cards. With one card to come, it's 19.6%. Suited hole cards end up as a flush only 6.4% of the time.
 - [All 169 starting hands](https://edge-up.com/playbook/holdem/): Every Hold'em starting hand and how often it wins.
 
 ## Video poker
 - [How to play video poker (Jacks or Better)](https://edge-up.com/playbook/how-to-play-video-poker.html): Find a 9/6 Jacks or Better machine, bet max coins, and hold cards by a strategy list. Keep any paying hand, go for a royal flush when you have four to it, and keep a low pair over high cards.
 - [Low pair or high cards? The exact answer](https://edge-up.com/playbook/video-poker-low-pair-or-high-cards.html): Hold the low pair. A pair of 2s to 10s pays back more than two or three high cards and more than four to an open-ended straight. It only loses to 4 to a flush, 3 to a royal flush, and better.
 - [How often does a royal flush hit in video poker?](https://edge-up.com/playbook/how-often-does-a-royal-flush-hit.html): About 1 in 40,391 hands with perfect play on 9/6 Jacks or Better, roughly 67 hours at 600 hands an hour. Half of players go more than 27,996 hands between royals, and 13.8% go 80,000 hands without one.
+- [Should you always bet max coins in video poker?](https://edge-up.com/playbook/video-poker-max-coins.html): Yes. On most machines a royal flush pays 800 per coin with 5 coins but only 250 per coin with fewer. That drops 9/6 Jacks or Better from 99.54% to 98.37%. If 5 coins is too much, play a smaller denomination: 5 nickels beat 1 quarter.
 - [Video poker odds](https://edge-up.com/playbook/videopoker/): Pay tables, the strategy list and every hold.
 
 ## Craps
@@ -67,6 +75,7 @@ Blackjack numbers assume 6 decks, blackjack pays 3:2, dealer hits soft 17, doubl
 - [Baccarat commission, explained](https://edge-up.com/playbook/baccarat-commission-explained.html): Banker wins more often than Player (45.86% of hands vs 44.62%), so the casino takes 5% of Banker wins to even it out. Even after the commission, Banker costs 1.06%, less than Player at 1.24%.
 - [Do baccarat patterns work?](https://edge-up.com/playbook/baccarat-patterns-and-streaks.html): No. We dealt 60,000 8-deck shoes, about 4.9 million hands. After one Player win or six in a row, Banker won the next hand the same 50.7% of the time (ties left out). The cards don't remember.
 - [Baccarat side bets, ranked](https://edge-up.com/playbook/baccarat-side-bets.html): Skip them. The cheapest, Dragon Bonus (Player side), costs 2.65%, more than double Banker's 1.06%. The rest cost far more.
+- [What are the odds of winning at baccarat?](https://edge-up.com/playbook/baccarat-odds-of-winning.html): Each hand: Banker wins 45.86%, Player 44.62%, Tie 9.52%. Banker is the best bet even after the 5% commission (1.06% house edge). Over an hour of $10 Banker bets, you're ahead 46.8% of the time; after 4 hours, 41.9%.
 - [Baccarat odds](https://edge-up.com/playbook/baccarat/): Banker, Player, Tie and the third-card rules.
 
 ## Three Card Poker
@@ -74,6 +83,7 @@ Blackjack numbers assume 6 decks, blackjack pays 3:2, dealer hits soft 17, doubl
 - [How to play Three Card Poker](https://edge-up.com/playbook/how-to-play-three-card-poker.html): Bet the ante, look at your three cards, then play (put out a second bet equal to the ante) or fold. Play queen-6-4 or better. Pair Plus is a separate bet that pays on your own hand.
 - [Is Pair Plus a good bet?](https://edge-up.com/playbook/is-pair-plus-a-good-bet.html): Only where a flush pays 4 to 1. With that full pay table Pair Plus costs 2.32%, a bit less than the ante. Where a flush pays 3 to 1, it costs 7.28%.
 - [How often does the dealer qualify in Three Card Poker?](https://edge-up.com/playbook/three-card-poker-dealer-qualify.html): 69.59% of the time, exactly 15,380 of the 22,100 possible dealer hands. The dealer needs queen high or better. The other 30.4%, about 3 hands in 10, they don't qualify: your Ante wins 1 to 1 and your Play bet comes back as a push.
+- [What are the odds on the 6 Card Bonus?](https://edge-up.com/playbook/six-card-bonus-odds.html): The 6 Card Bonus makes the best 5-card hand from your 3 cards and the dealer's 3. It pays on three of a kind or better, which happens only 7.3% of the time, about 1 hand in 14. On the common 1000-200-100-20-15-10-7 pay table the house edge is 8.56%. If three of a kind pays 5 instead of 7, it's 15.75%.
 - [Three Card Poker odds](https://edge-up.com/playbook/threecard/): Hand odds, Q-6-4 and every Pair Plus pay table.
 
 ## Side bets
@@ -85,9 +95,9 @@ Blackjack numbers assume 6 decks, blackjack pays 3:2, dealer hits soft 17, doubl
 
 ## Money and time
 - [How long will $200 last at the casino?](https://edge-up.com/playbook/how-long-will-your-money-last-at-the-casino.html): At $10 a bet, $200 lasts a typical player about 7.6 hours at blackjack, 9.0 hours at baccarat (Banker) and 6.5 hours at roulette. On the pass line in craps, most players still have money after 12 hours. At $25 a bet it's closer to 1 to 2 hours anywhere.
-- [What are the chances of leaving the casino a winner?](https://edge-up.com/playbook/chance-of-leaving-the-casino-a-winner.html): After 1 hour of $10 blackjack, about 47.2% of players are ahead. After 4 hours it's 44.1%. At roulette it drops from 31.0% to 22.6%. The longer you play, the more the house edge shows.
+- [What are the chances of leaving the casino a winner?](https://edge-up.com/playbook/chance-of-leaving-the-casino-a-winner.html): After 1 hour of $10 blackjack, about 46.9% of players are ahead. After 4 hours it's 43.7%. At roulette it drops from 31.1% to 22.7%. The longer you play, the more the house edge shows.
 - [How much money should you bring to a casino?](https://edge-up.com/playbook/how-much-money-to-bring-to-a-casino.html): For a full day (8 hours) of $10 blackjack, bring about $500. That covers the worst dip 9 trips in 10, though the average loss is only about $38. For $25 blackjack, bring about $1,200. A rough rule: about 50 bets for a day at blackjack, fewer on the craps pass line.
 
 ## Optional
 - [The Playbook](https://edge-up.com/playbook/): every guide and odds table, with search
-- [Sitemap](https://edge-up.com/sitemap.xml): all 627 pages, including a page for every blackjack hand against every dealer card
+- [Sitemap](https://edge-up.com/sitemap.xml): all 637 pages, including a page for every blackjack hand against every dealer card
