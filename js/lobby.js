@@ -411,9 +411,12 @@
   function cumulative(log) { var c = 0; return log.map(function (p) { c += p.n; return { t: p.t, b: c, m: p.m }; }); }
 
   // Single-series line chart with a hover crosshair and tooltip.
-  function chart(points, isNet) {
+  // Drawn at the size of the box it lands in (first at a guess, then redrawn once it's measured), so the
+  // line and labels are never stretched: a wide panel gets a wide, taller chart instead of a flattened one.
+  function chart(points, isNet, width) {
     if (!points || points.length < 2) return '<p class="legend">Play a few rounds to see your history here.</p>';
-    var pts = points.slice(-300), W = 640, H = 200, padL = 52, padR = 12, padT = 12, padB = 24;
+    var W = Math.max(280, Math.round(width || 640)), H = W >= 700 ? 280 : W >= 480 ? 240 : 200;
+    var pts = points.slice(-300), padL = 52, padR = 12, padT = 12, padB = 24;
     var vals = pts.map(function (p) { return p.b; });
     var lo = Math.min.apply(null, vals.concat(isNet ? [0] : [])), hi = Math.max.apply(null, vals.concat(isNet ? [0] : []));
     if (hi === lo) { hi += 1; lo -= 1; }
@@ -425,21 +428,23 @@
     var grid = ticks.map(function (t) { return '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(t) + '" y2="' + y(t) + '" class="ch-grid"/><text x="' + (padL - 6) + '" y="' + (y(t) + 4) + '" class="ch-axis" text-anchor="end">' + money(Math.round(t)) + '</text>'; }).join('');
     var base = isNet ? '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(0) + '" y2="' + y(0) + '" class="ch-zero"/>' : '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(C.START_BANKROLL) + '" y2="' + y(C.START_BANKROLL) + '" class="ch-zero"/>';
     var id = 'ch' + Math.floor(Math.random() * 1e6);
-    setTimeout(function () { wireChart(id, pts, x, y, isNet); }, 0);
-    return '<div class="chart-box" id="' + id + '"><svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="' + (isNet ? 'Running net result' : 'Bankroll') + ' over the last ' + pts.length + ' rounds">' + grid + base +
+    setTimeout(function () { wireChart(id, pts, x, y, isNet, W, H, points); }, 0);
+    return '<div class="chart-box" id="' + id + '"><svg viewBox="0 0 ' + W + ' ' + H + '" style="height:auto;aspect-ratio:' + W + '/' + H + '" role="img" aria-label="' + (isNet ? 'Running net result' : 'Bankroll') + ' over the last ' + pts.length + ' rounds">' + grid + base +
       '<path d="' + d + '" class="ch-line"/><line class="ch-cross" y1="' + padT + '" y2="' + (H - padB) + '" x1="-10" x2="-10"/><circle class="ch-dot" r="4" cx="-10" cy="-10"/>' +
       '<text x="' + padL + '" y="' + (H - 6) + '" class="ch-axis">' + pts.length + ' rounds ago</text><text x="' + (W - padR) + '" y="' + (H - 6) + '" class="ch-axis" text-anchor="end">Now</text></svg><div class="ch-tip" hidden></div>' +
       '<p class="legend">' + (isNet ? 'Running total for this game. The dashed line is break-even.' : 'Dashed line: your $1,000 starting bankroll.') + '</p></div>';
   }
-  function wireChart(id, pts, x, y, isNet) {
+  function wireChart(id, pts, x, y, isNet, W, H, points) {
     var box = document.getElementById(id); if (!box) return;
+    var cw = box.clientWidth - (parseFloat(getComputedStyle(box).paddingLeft) || 0) - (parseFloat(getComputedStyle(box).paddingRight) || 0);
+    if (cw > 0 && Math.abs(cw - W) > 6) { box.outerHTML = chart(points, isNet, cw); return; }
     var svg = box.querySelector('svg'), tip = box.querySelector('.ch-tip'), cross = box.querySelector('.ch-cross'), dot = box.querySelector('.ch-dot');
     function move(e) {
-      var r = svg.getBoundingClientRect(), cx = (e.touches ? e.touches[0].clientX : e.clientX) - r.left, vbx = cx / r.width * 640;
-      var i = Math.round((vbx - 52) / (640 - 64) * (pts.length - 1)); i = Math.max(0, Math.min(pts.length - 1, i));
+      var r = svg.getBoundingClientRect(), cx = (e.touches ? e.touches[0].clientX : e.clientX) - r.left, vbx = cx / r.width * W;
+      var i = Math.round((vbx - 52) / (W - 64) * (pts.length - 1)); i = Math.max(0, Math.min(pts.length - 1, i));
       var p = pts[i];
       cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(p.b));
-      tip.hidden = false; tip.style.left = (x(i) / 640 * r.width) + 'px'; tip.style.top = (y(p.b) / 200 * r.height) + 'px';
+      tip.hidden = false; tip.style.left = (x(i) / W * r.width) + 'px'; tip.style.top = (y(p.b) / H * r.height) + 'px';
       tip.innerHTML = '<b>' + money(p.b, isNet ? { plus: true } : null) + '</b><span>' + new Date(p.t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + (p.m ? ' · ' + (p.m === 'teach' ? 'Coach on' : 'Coach off') : '') + '</span>';
     }
     svg.addEventListener('mousemove', move); svg.addEventListener('touchmove', move, { passive: true });
@@ -501,6 +506,9 @@
       C.resetStats(); renderStatsPage(); render();
     };
   }
+  // Phones fire resize when the address bar slides in and out, so only a change in width redraws.
+  var statsResize, statsW = window.innerWidth;
+  window.addEventListener('resize', function () { clearTimeout(statsResize); statsResize = setTimeout(function () { if (window.innerWidth === statsW) return; statsW = window.innerWidth; if ((location.hash || '') === '#stats' && !statsInModal) renderStatsPage(); }, 200); });
   C.register('stats', { enter: function () { statsInModal = false; renderStatsPage(); }, leave: function () { statsFrom = null; } });
 
   // ---------- feedback ----------
